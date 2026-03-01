@@ -24,7 +24,7 @@ export default function App() {
         fetch(`/api/user/${u.id}`)
           .then((res) => res.json())
           .then((data) => data.profile && setProfile(data.profile))
-          .catch(() => {});
+          .catch(() => { });
       } catch {
         localStorage.removeItem(USER_STORAGE_KEY);
       }
@@ -65,21 +65,21 @@ export default function App() {
       <Layout user={user} logout={logout}>
         <Routes>
           <Route path="/" element={<Home login={loginWithEmail} user={user} loading={loading} />} />
-          <Route 
-            path="/dashboard" 
-            element={user ? <Dashboard user={user} profile={profile} setProfile={setProfile} /> : <Navigate to="/" />} 
+          <Route
+            path="/dashboard"
+            element={user ? <Dashboard user={user} profile={profile} setProfile={setProfile} /> : <Navigate to="/" />}
           />
-          <Route 
-            path="/editor/:templateId" 
-            element={user ? <Editor user={user} profile={profile} /> : <Navigate to="/" />} 
+          <Route
+            path="/editor/:templateId"
+            element={user ? <Editor user={user} profile={profile} /> : <Navigate to="/" />}
           />
-          <Route 
-            path="/designer" 
-            element={user?.role === 'designer' || user?.role === 'admin' ? <Designer user={user} /> : <Navigate to="/" />} 
+          <Route
+            path="/designer"
+            element={user?.role === 'designer' || user?.role === 'admin' ? <Designer user={user} profile={profile} /> : <Navigate to="/" />}
           />
-          <Route 
-            path="/admin" 
-            element={user?.role === 'admin' ? <Admin user={user} /> : <Navigate to="/" />} 
+          <Route
+            path="/admin"
+            element={user?.role === 'admin' ? <Admin user={user} /> : <Navigate to="/" />}
           />
         </Routes>
       </Layout>

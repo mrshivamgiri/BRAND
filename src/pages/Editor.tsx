@@ -37,25 +37,97 @@ export default function Editor({ user, profile }: EditorProps) {
     : typeof template?.image_urls === "string"
       ? (() => { try { return JSON.parse(template.image_urls); } catch { return []; } })()
       : [];
-  const [bgImage] = useImage(imageUrls[selectedImageIndex] || "");
-  const [logoImage] = useImage(profile?.logo_url || "");
+  const [bgImage] = useImage(imageUrls[selectedImageIndex] || "", "anonymous");
+  const [logoImage] = useImage(profile?.logo_url || "", "anonymous");
 
-  let config: {
-    logo?: { x: number; y: number; width: number; height: number; layoutMode?: string };
-    text?: { x: number; y: number; fontSize: number; color: string }
-  } | null = null;
+  // Fallback defaults if config is missing or partial
+  const defaultRules = {
+    logo: { x: 340, y: 620, width: 120, height: 120 },
+    brand: { x: 0, y: 550, fontSize: 42, color: "#000000", fontFamily: "Inter", fontWeight: "bold", align: "center", letterSpacing: 0 },
+    mobile: { x: 0, y: 730, fontSize: 24, color: "#000000", fontFamily: "Inter", fontWeight: "bold", align: "center", letterSpacing: 0 },
+    strip: { x: 0, y: 680, width: 800, height: 100, fill: "#000000", opacity: 0.8, cornerRadius: 0 },
+    layerOrder: ['strip', 'logo', 'brand', 'mobile']
+  };
+
+  let config: any = null;
   if (template?.config) {
     try {
-      config = typeof template.config === "string" ? JSON.parse(template.config) : template.config;
-    } catch {
-      config = null;
+      let parsed = typeof template.config === "string" ? JSON.parse(template.config) : template.config;
+      if (typeof parsed === "string") parsed = JSON.parse(parsed);
+      config = parsed;
+    } catch (e) {
+      console.error("Config parse error:", e);
     }
   }
+
+  const renderElement = (key: string) => {
+    const rule = config?.[key] || (defaultRules as any)[key];
+    if (!rule) return null;
+
+    switch (key) {
+      case 'strip':
+        return (
+          <Rect
+            key="strip"
+            x={rule.x} y={rule.y} width={rule.width} height={rule.height}
+            fill={rule.fill} opacity={rule.opacity} cornerRadius={rule.cornerRadius}
+          />
+        );
+      case 'logo':
+        return (
+          <Group key={`logo-${profile?.logo_url}`} x={rule.x} y={rule.y}>
+            <Rect width={rule.width} height={rule.height} cornerRadius={rule.cornerRadius !== undefined ? rule.cornerRadius : rule.width / 2} fill="#ffffff" />
+            {logoImage ? (
+              <KonvaImage
+                image={logoImage}
+                width={rule.width}
+                height={rule.height}
+                cornerRadius={rule.cornerRadius !== undefined ? rule.cornerRadius : rule.width / 2}
+              />
+            ) : (
+              <Text
+                text="LOGO"
+                width={rule.width}
+                height={rule.height}
+                verticalAlign="middle"
+                align="center"
+                fontSize={rule.width / 4}
+                fill="#000000"
+                opacity={0.3}
+              />
+            )}
+          </Group>
+        );
+      case 'brand':
+        return (
+          <Text
+            key={`brand-${profile?.company_name}`}
+            text={profile?.company_name || "Enter Brand Name"}
+            x={rule.x} y={rule.y} fontSize={rule.fontSize} fill={rule.color}
+            fontFamily={rule.fontFamily} fontStyle={rule.fontWeight} align={rule.align}
+            letterSpacing={rule.letterSpacing} width={800}
+          />
+        );
+      case 'mobile':
+        return (
+          <Text
+            key={`mobile-${profile?.contact_phone}`}
+            text={profile?.contact_phone || "No Mobile Number"}
+            x={rule.x} y={rule.y} fontSize={rule.fontSize} fill={rule.color}
+            fontFamily={rule.fontFamily} fontStyle={rule.fontWeight} align={rule.align}
+            letterSpacing={rule.letterSpacing} width={800}
+          />
+        );
+      default: return null;
+    }
+  };
+
+  const finalOrder = config?.layerOrder || defaultRules.layerOrder;
 
   const getDataUrl = () => {
     const stage = stageRef.current;
     if (!stage) return null;
-    return stage.toDataURL({ pixelRatio: 1080 / 600, mimeType: "image/png" });
+    return stage.toDataURL({ pixelRatio: 1080 / 520, mimeType: "image/png" });
   };
 
   const handleDownload = () => {
@@ -98,7 +170,7 @@ export default function Editor({ user, profile }: EditorProps) {
 
   return (
     <div className="h-[calc(100vh-64px)] flex overflow-hidden bg-[#F0F1F2]">
-      {/* Left Sidebar: Controls */}
+      {/* ... Left Sidebar Content ... */}
       <aside className="w-80 bg-white border-r border-black/5 flex flex-col">
         <div className="p-6 border-b border-black/5">
           <button
@@ -107,8 +179,8 @@ export default function Editor({ user, profile }: EditorProps) {
           >
             <ChevronLeft className="w-4 h-4" /> Back to Dashboard
           </button>
-          <h2 className="text-xl font-bold text-black">Editor</h2>
-          <p className="text-xs text-black/40 mt-1">Customize your branded post</p>
+          <h2 className="text-xl font-bold text-black">Preview</h2>
+          <p className="text-xs text-black/40 mt-1">Your branded creative is ready</p>
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-8">
@@ -124,7 +196,7 @@ export default function Editor({ user, profile }: EditorProps) {
                 </div>
                 <div>
                   <div className="text-sm font-black truncate max-w-[140px] uppercase tracking-tighter">{profile?.company_name || "Enter Brand Name"}</div>
-                  <div className="text-[10px] text-white/40 font-bold uppercase tracking-widest">{profile?.designation || "No Designation"}</div>
+                  <div className="text-[10px] text-white/40 font-bold uppercase tracking-widest">{profile?.contact_phone || "No Mobile Number"}</div>
                 </div>
               </div>
               <button
@@ -166,13 +238,11 @@ export default function Editor({ user, profile }: EditorProps) {
         </div>
       </aside>
 
-      {/* Main Content: Canvas */}
-      <main className="flex-1 flex flex-col items-center justify-center p-12 relative">
-
+      <main className="flex-1 flex flex-col items-center justify-center p-12 relative overflow-y-auto">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="bg-slate-50 p-16 rounded-[48px] border border-slate-200/50 shadow-inner"
+          className="bg-slate-50 p-8 rounded-[48px] border border-slate-200/50 shadow-inner max-w-full"
         >
           <div className="bg-white shadow-[0_32px_120px_-20px_rgba(0,0,0,0.3)] border-4 border-white">
             <Stage
@@ -183,122 +253,15 @@ export default function Editor({ user, profile }: EditorProps) {
               scaleY={520 / 800}
             >
               <Layer>
-                {/* Background */}
-                {bgImage && (
-                  <KonvaImage
-                    image={bgImage}
-                    width={800}
-                    height={800}
-                  />
-                )}
+                {/* Background Artwork */}
+                {bgImage && <KonvaImage image={bgImage} width={800} height={800} />}
 
-                {/* Luxury Badge (Top Left) */}
-                {config?.logo && (config.logo as any).layoutMode === 'pro' && (
-                  <Group x={30} y={30}>
-                    <Rect width={84} height={84} fill="#0f172a" cornerRadius={16} />
-                    <Text x={22} y={22} width={40} height={40} text="✨" fontSize={26} fill="#f1f5f9" />
-                  </Group>
-                )}
-
-                {/* Luxury Branding Strip */}
-                {config?.logo && (config.logo as any).layoutMode === 'pro' && (
-                  <>
-                    <Rect x={0} y={630} width={800} height={90} fill="#0f172a" />
-                    <Rect x={0} y={720} width={800} height={80} fill="#fdfbf7" />
-                    <Rect
-                      x={30} y={605}
-                      width={170} height={170}
-                      fill="#ffffff"
-                      cornerRadius={85}
-                      stroke="#0f172a"
-                      strokeWidth={4}
-                      shadowColor="rgba(0,0,0,0.2)"
-                      shadowBlur={20}
-                      shadowOpacity={0.5}
-                    />
-                  </>
-                )}
-
-                {/* Logo */}
-                {logoImage && config?.logo && (
-                  <KonvaImage
-                    image={logoImage}
-                    x={(config.logo as any).layoutMode === 'pro' ? 40 : config.logo.x}
-                    y={(config.logo as any).layoutMode === 'pro' ? 615 : config.logo.y}
-                    width={(config.logo as any).layoutMode === 'pro' ? 150 : config.logo.width}
-                    height={(config.logo as any).layoutMode === 'pro' ? 150 : config.logo.height}
-                    draggable={(config.logo as any).layoutMode !== 'pro'}
-                    cornerRadius={(config.logo as any).layoutMode === 'pro' ? 75 : 0}
-                  />
-                )}
-
-                {/* Company Name */}
-                {profile?.company_name && config?.text && (
-                  <Text
-                    text={profile.company_name}
-                    x={(config.logo as any).layoutMode === 'pro' ? 220 : config.text.x}
-                    y={(config.logo as any).layoutMode === 'pro' ? 660 : config.text.y}
-                    fontSize={(config.logo as any).layoutMode === 'pro' ? 42 : config.text.fontSize}
-                    fill={(config.logo as any).layoutMode === 'pro' ? "#f8fafc" : config.text.color}
-                    fontFamily="Space Grotesk"
-                    fontStyle="700"
-                    align={(config.logo as any).layoutMode === 'pro' ? "left" : "center"}
-                    width={550}
-                    draggable={(config.logo as any).layoutMode !== 'pro'}
-                    letterSpacing={(config.logo as any).layoutMode === 'pro' ? -1 : 0}
-                  />
-                )}
-
-                {/* Phone Number with Icon */}
-                {profile?.contact_phone && config?.logo && (config.logo as any).layoutMode === 'pro' && (
-                  <Group x={220} y={745}>
-                    <Text text="📞" fontSize={22} fill="#0f172a" />
-                    <Text
-                      text={profile.contact_phone}
-                      x={35} y={0}
-                      fontSize={26} fill="#0f172a"
-                      fontFamily="Space Grotesk" fontStyle="700"
-                      width={300}
-                    />
-                  </Group>
-                )}
-
-                {/* Website */}
-                {profile?.website && config?.logo && (config.logo as any).layoutMode === 'pro' && (
-                  <Text
-                    text={profile.website}
-                    x={410} y={747}
-                    fontSize={22} fill="#0f172a"
-                    fontFamily="Space Grotesk" fontStyle="500"
-                    width={340} align="right"
-                    opacity={0.8}
-                  />
-                )}
-
-                {/* Designation */}
-                {profile?.designation && config?.logo && (config.logo as any).layoutMode === 'pro' && (
-                  <Text
-                    text={profile.designation}
-                    x={220} y={692}
-                    fontSize={14} fill="#94a3b8"
-                    fontFamily="Space Grotesk" fontStyle="500"
-                    width={400} letterSpacing={2}
-                    textTransform="uppercase"
-                  />
-                )}
+                {/* Dynamically Ordered Frame Elements */}
+                {finalOrder.map(key => renderElement(key))}
               </Layer>
             </Stage>
           </div>
         </motion.div>
-
-        <div className="mt-8 flex items-center gap-6 text-black/40">
-          <div className="flex items-center gap-2 text-xs font-medium">
-            <kbd className="px-2 py-1 bg-white border border-black/10 rounded shadow-sm">Space</kbd> Pan
-          </div>
-          <div className="flex items-center gap-2 text-xs font-medium">
-            <kbd className="px-2 py-1 bg-white border border-black/10 rounded shadow-sm">⌘</kbd> + <kbd className="px-2 py-1 bg-white border border-black/10 rounded shadow-sm">+</kbd> Zoom
-          </div>
-        </div>
       </main>
     </div>
   );

@@ -1,21 +1,143 @@
 import { useState, useRef, useEffect } from "react";
-import { User, Template } from "../types";
+import { User, Template, BusinessProfile } from "../types";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Upload, Plus, Settings, Eye, Save, Trash2, Layers,
   MousePointer2, CheckCircle2, Type, Move, LayoutDashboard,
   Grid, Briefcase, BarChart3, Clock, TrendingUp, Download,
-  MoreVertical, Edit3, Archive, Ban, UserCircle, Wallet, ArrowRight
+  MoreVertical, Edit3, Archive, Ban, UserCircle, Wallet, ArrowRight, Search, X, Sparkles
 } from "lucide-react";
-import { Stage, Layer, Rect, Text, Transformer, Group, Image as KonvaImage } from "react-konva";
+import { Stage, Layer, Rect, Text, Transformer, Group, Image as KonvaImage, Line } from "react-konva";
 import useImage from "use-image";
 
 interface DesignerProps {
   user: User;
+  profile: BusinessProfile | null;
 }
 
-const URLElement = ({ url, isLogo, rule, onUpdate, sampleText }: any) => {
-  const [image] = useImage(url || "", "anonymous");
+const FONTS = ["Inter", "Space Grotesk", "Outfit", "Playfair Display", "Montserrat", "Roboto"];
+
+const CategorySelect = ({ value, onChange, options, isNew, onNewChange, newName, onNewNameChange, tags, onTagsChange }: any) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const filteredOptions = options.filter((opt: any) =>
+    opt.label.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSelect = (opt: any) => {
+    onNewChange(false);
+    onChange(opt.name);
+    setSearchTerm("");
+    setIsOpen(false);
+  };
+
+  const handleCreateNew = () => {
+    onNewNameChange(searchTerm);
+    onNewChange(true);
+    setIsOpen(false);
+    setSearchTerm("");
+  };
+
+  const addTag = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && searchTerm.trim()) {
+      e.preventDefault();
+      if (!tags.includes(searchTerm.trim())) {
+        onTagsChange([...tags, searchTerm.trim()]);
+      }
+      setSearchTerm("");
+    }
+  };
+
+  const removeTag = (tag: string) => {
+    onTagsChange(tags.filter((t: string) => t !== tag));
+  };
+
+  return (
+    <div className="space-y-4" ref={dropdownRef}>
+      <div className="relative">
+        <label className="text-[10px] font-black uppercase tracking-widest text-black/40 block mb-2">Category / Labels</label>
+        <div className="relative flex items-center bg-black/[0.02] border border-black/5 rounded-2xl p-2 focus-within:bg-white focus-within:ring-2 focus-within:ring-black/5 transition-all">
+          <Search className="w-4 h-4 text-black/20 ml-2" />
+          <input
+            type="text"
+            value={isNew ? newName : (isOpen ? searchTerm : options.find((o: any) => o.name === value)?.label || searchTerm)}
+            onChange={(e) => isNew ? onNewNameChange(e.target.value) : (setSearchTerm(e.target.value), setIsOpen(true))}
+            onFocus={() => setIsOpen(true)}
+            onKeyDown={addTag}
+            placeholder={isNew ? "Enter new category name..." : "Search or type to add tags..."}
+            className="flex-1 bg-transparent px-3 py-2 text-sm font-bold focus:outline-none"
+          />
+          {isNew && (
+            <button onClick={() => onNewChange(false)} className="p-1 hover:bg-black/5 rounded-full mr-2">
+              <X className="w-4 h-4 text-black/40" />
+            </button>
+          )}
+        </div>
+
+        <AnimatePresence>
+          {isOpen && !isNew && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              className="absolute z-50 w-full mt-2 bg-white border border-black/5 shadow-2xl rounded-2xl overflow-hidden max-h-60 overflow-y-auto"
+            >
+              {filteredOptions.length > 0 ? (
+                filteredOptions.map((opt: any) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => handleSelect(opt)}
+                    className="w-full text-left px-4 py-3 text-sm font-bold hover:bg-black/[0.02] flex items-center justify-between group"
+                  >
+                    <span>{opt.label}</span>
+                    <Plus className="w-4 h-4 text-black/0 group-hover:text-black/20" />
+                  </button>
+                ))
+              ) : (
+                <div className="px-4 py-3 text-xs text-black/40 italic">No exact matches...</div>
+              )}
+              <button
+                onClick={handleCreateNew}
+                className="w-full text-left px-4 py-3 text-sm font-black text-blue-600 hover:bg-blue-50/50 border-t border-black/5 flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" /> Create new category "{searchTerm}"
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {tags.map((tag: string) => (
+          <span key={tag} className="flex items-center gap-1 bg-black text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg">
+            {tag}
+            <button onClick={() => removeTag(tag)} className="hover:text-red-400 transition-colors">
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        ))}
+        {tags.length === 0 && !isNew && !searchTerm && (
+          <p className="text-[10px] text-black/20 font-bold italic">Press Enter to add tags like "Diwali", "Business", etc.</p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const URLElement = ({ isLogo, rule, onUpdate, sampleText, isMobile, onDragMove }: any) => {
+  const [image] = useImage(rule.url || "", "anonymous");
   const shapeRef = useRef<any>(null);
   const trRef = useRef<any>(null);
   const [isSelected, setIsSelected] = useState(false);
@@ -31,8 +153,11 @@ const URLElement = ({ url, isLogo, rule, onUpdate, sampleText }: any) => {
     ref: shapeRef,
     x: rule.x,
     y: rule.y,
-    draggable: true,
+    draggable: !rule.locked,
     onClick: () => setIsSelected(!isSelected),
+    onDragMove: (e: any) => {
+      if (onDragMove) onDragMove(e, (newPos: any) => onUpdate({ ...rule, ...newPos }));
+    },
     onDragEnd: (e: any) => onUpdate({ ...rule, x: e.target.x(), y: e.target.y() }),
     stroke: isSelected ? "#3b82f6" : "transparent",
     strokeWidth: 2,
@@ -40,61 +165,32 @@ const URLElement = ({ url, isLogo, rule, onUpdate, sampleText }: any) => {
 
   if (isLogo) {
     return (
-      <>
+      <Group {...commonProps}>
+        <Rect
+          width={rule.width} height={rule.height} fill="#ffffff"
+          cornerRadius={rule.cornerRadius !== undefined ? rule.cornerRadius : rule.width / 2} stroke="#000000" strokeWidth={1} dash={[5, 5]}
+        />
         {image ? (
           <KonvaImage
-            image={image}
-            {...commonProps}
-            width={rule.width}
-            height={rule.height}
+            image={image} width={rule.width} height={rule.height} cornerRadius={rule.cornerRadius !== undefined ? rule.cornerRadius : rule.width / 2}
             onTransformEnd={() => {
               const node = shapeRef.current;
               if (!node) return;
               const scaleX = node.scaleX();
-              const scaleY = node.scaleY();
-              node.scaleX(1);
-              node.scaleY(1);
-              onUpdate({
-                ...rule,
-                x: node.x(),
-                y: node.y(),
-                width: Math.max(20, node.width() * scaleX),
-                height: Math.max(20, node.height() * scaleY),
-              });
+              node.scaleX(1); node.scaleY(1);
+              onUpdate({ ...rule, x: node.x(), y: node.y(), width: Math.max(20, node.width() * scaleX), height: Math.max(20, node.width() * scaleX) });
             }}
           />
         ) : (
-          <Rect
-            {...commonProps}
-            width={rule.width}
-            height={rule.height}
-            fill="#e5e7eb"
-            opacity={0.6}
-            onTransformEnd={() => {
-              const node = shapeRef.current;
-              if (!node) return;
-              const scaleX = node.scaleX();
-              const scaleY = node.scaleY();
-              node.scaleX(1);
-              node.scaleY(1);
-              onUpdate({
-                ...rule,
-                x: node.x(),
-                y: node.y(),
-                width: Math.max(20, node.width() * scaleX),
-                height: Math.max(20, node.height() * scaleY),
-              });
-            }}
-          />
+          <Text text="LOGO" width={rule.width} height={rule.height} verticalAlign="middle" align="center" fontSize={rule.width / 4} fill="#000000" opacity={0.3} />
         )}
-        {isSelected && (
+        {isSelected && !rule.locked && (
           <Transformer
-            ref={trRef}
-            rotateEnabled={false}
-            boundBoxFunc={(oldBox, newBox) => (newBox.width < 20 || newBox.height < 20 ? oldBox : newBox)}
+            ref={trRef} rotateEnabled={false} enabledAnchors={["top-left", "top-right", "bottom-left", "bottom-right"]}
+            boundBoxFunc={(oldBox, newBox) => { newBox.width = Math.max(20, newBox.width); newBox.height = newBox.width; return newBox; }}
           />
         )}
-      </>
+      </Group>
     );
   }
 
@@ -102,103 +198,230 @@ const URLElement = ({ url, isLogo, rule, onUpdate, sampleText }: any) => {
     <>
       <Text
         {...commonProps}
-        text={sampleText || "BRAND NAME"}
+        text={sampleText || (isMobile ? "00000 00000" : "BRAND NAME")}
         fontSize={rule.fontSize}
-        fill={rule.color}
-        fontStyle="bold"
-        fontFamily="Inter"
+        fill={rule.color || "#000000"}
+        fontStyle={rule.fontWeight || "bold"}
+        fontFamily={rule.fontFamily || "Inter"}
+        align={rule.align || "left"}
+        width={800}
+        letterSpacing={rule.letterSpacing || 0}
         onTransformEnd={() => {
           const node = shapeRef.current;
           if (!node) return;
           const scaleX = node.scaleX();
+          node.scaleX(1); node.scaleY(1);
+          onUpdate({ ...rule, x: node.x(), y: node.y(), fontSize: Math.max(8, rule.fontSize * scaleX) });
+        }}
+      />
+      {isSelected && !rule.locked && (
+        <Transformer ref={trRef} rotateEnabled={false} enabledAnchors={["top-left", "top-right", "bottom-left", "bottom-right"]} />
+      )}
+    </>
+  );
+};
+
+const StripElement = ({ rule, onUpdate, onDragMove }: any) => {
+  const shapeRef = useRef<any>(null);
+  const trRef = useRef<any>(null);
+  const [isSelected, setIsSelected] = useState(false);
+
+  useEffect(() => {
+    if (isSelected && trRef.current && shapeRef.current) {
+      trRef.current.nodes([shapeRef.current]);
+      trRef.current.getLayer().batchDraw();
+    }
+  }, [isSelected]);
+
+  const commonProps = {
+    ref: shapeRef,
+    x: rule.x,
+    y: rule.y,
+    width: rule.width,
+    height: rule.height,
+    fill: rule.fill || "#000000",
+    opacity: rule.opacity || 1,
+    cornerRadius: rule.cornerRadius || 0,
+    draggable: !rule.locked,
+    onClick: () => setIsSelected(!isSelected),
+    onDragMove: (e: any) => {
+      if (onDragMove) onDragMove(e, (newPos: any) => onUpdate({ ...rule, ...newPos }));
+    },
+    onDragEnd: (e: any) => onUpdate({ ...rule, x: e.target.x(), y: e.target.y() }),
+    stroke: isSelected ? "#3b82f6" : "transparent",
+    strokeWidth: 2,
+  };
+
+  return (
+    <>
+      <Rect
+        {...commonProps}
+        onTransformEnd={() => {
+          const node = shapeRef.current;
+          if (!node) return;
+          const scaleX = node.scaleX();
+          const scaleY = node.scaleY();
           node.scaleX(1);
           node.scaleY(1);
           onUpdate({
             ...rule,
             x: node.x(),
             y: node.y(),
-            fontSize: Math.max(8, rule.fontSize * scaleX),
+            width: Math.max(5, node.width() * scaleX),
+            height: Math.max(5, node.height() * scaleY),
           });
         }}
       />
-      {isSelected && (
+      {isSelected && !rule.locked && (
         <Transformer
           ref={trRef}
-          rotateEnabled={false}
-          enabledAnchors={["top-left", "top-right", "bottom-left", "bottom-right"]}
+          rotateEnabled={true}
+          enabledAnchors={["top-left", "top-center", "top-right", "middle-right", "middle-left", "bottom-left", "bottom-center", "bottom-right"]}
         />
       )}
     </>
   );
 };
 
-const TemplateCanvas = ({ imageUrl, logoRule, setLogoRule, textRule, setTextRule, previewMode }: any) => {
+const TemplateCanvas = ({ imageUrl, logoRule, setLogoRule, brandRule, setBrandRule, mobileRule, setMobileRule, stripRule, setStripRule, previewMode, profile, layerOrder }: any) => {
   const [image] = useImage(imageUrl || "", "anonymous");
+  const [guides, setGuides] = useState<any[]>([]);
+
+  const sampleLogoUrl = profile?.logo_url || "https://images.unsplash.com/photo-1614850523296-d8c1af93d400?q=80&w=200&auto=format&fit=crop";
+  const canvasSize = previewMode === 'mobile' ? { w: 320, h: 580 } : { w: 500, h: 500 };
+  const stageScale = canvasSize.w / 800;
+
+  const handleDragMove = (e: any, elementKey: string) => {
+    const node = e.target;
+    const stageWidth = 800;
+    const stageHeight = previewMode === 'mobile' ? (580 / stageScale) : 800;
+    const SNAP_THRESHOLD = 5;
+
+    let newX = node.x();
+    let newY = node.y();
+    const newGuides: any[] = [];
+
+    const pointsH = [stageWidth / 2];
+    const pointsV = [stageHeight / 2];
+
+    if (elementKey !== 'logo') { pointsV.push(logoRule.y + logoRule.height / 2); pointsH.push(logoRule.x + logoRule.width / 2); }
+    if (elementKey !== 'brand') { pointsV.push(brandRule.y + brandRule.fontSize / 2); }
+    if (elementKey !== 'mobile') { pointsV.push(mobileRule.y + mobileRule.fontSize / 2); }
+    if (elementKey !== 'strip') { pointsV.push(stripRule.y + stripRule.height / 2); }
+
+    const centerX = elementKey === 'logo' ? newX + logoRule.width / 2 : (elementKey === 'strip' ? newX + stripRule.width / 2 : newX + 400);
+    pointsH.forEach(snapX => {
+      if (Math.abs(centerX - snapX) < SNAP_THRESHOLD) {
+        newX = snapX - (elementKey === 'logo' ? logoRule.width / 2 : (elementKey === 'strip' ? stripRule.width / 2 : 400));
+        newGuides.push({ points: [snapX, 0, snapX, stageHeight], orientation: 'V' });
+      }
+    });
+
+    const centerY = elementKey === 'logo' ? newY + logoRule.height / 2 : (elementKey === 'strip' ? newY + stripRule.height / 2 : newY + (elementKey === 'brand' ? brandRule.fontSize : mobileRule.fontSize) / 2);
+    pointsV.forEach(snapY => {
+      if (Math.abs(centerY - snapY) < SNAP_THRESHOLD) {
+        newY = snapY - (elementKey === 'logo' ? logoRule.height / 2 : (elementKey === 'strip' ? stripRule.height / 2 : (elementKey === 'brand' ? brandRule.fontSize : mobileRule.fontSize) / 2));
+        newGuides.push({ points: [0, snapY, stageWidth, snapY], orientation: 'H' });
+      }
+    });
+
+    node.position({ x: newX, y: newY });
+    setGuides(newGuides);
+  };
+
+  const clearGuides = () => setGuides([]);
+
+  const renderElement = (key: string) => {
+    switch (key) {
+      case 'logo':
+        return <URLElement key="logo" isLogo={true} rule={{ ...logoRule, url: logoRule.url || sampleLogoUrl }} onUpdate={setLogoRule} onDragMove={(e: any) => handleDragMove(e, 'logo')} />;
+      case 'brand':
+        return <URLElement key="brand" isLogo={false} rule={brandRule} onUpdate={setBrandRule} sampleText={profile?.company_name || "BRAND NAME"} onDragMove={(e: any) => handleDragMove(e, 'brand')} />;
+      case 'mobile':
+        return <URLElement key="mobile" isLogo={false} rule={mobileRule} onUpdate={setMobileRule} sampleText={profile?.contact_phone || "+91 00000 00000"} isMobile={true} onDragMove={(e: any) => handleDragMove(e, 'mobile')} />;
+      case 'strip':
+        return <StripElement key="strip" rule={stripRule} onUpdate={setStripRule} onDragMove={(e: any) => handleDragMove(e, 'strip')} />;
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className={`bg-white rounded-2xl overflow-hidden shadow-2xl transition-all duration-500 origin-top relative border-8 border-white ${previewMode === 'mobile' ? 'w-[320px] h-[580px] scale-90' : 'w-[500px] h-[500px]'}`}>
       <Stage
-        width={previewMode === 'mobile' ? 320 : 500}
-        height={previewMode === 'mobile' ? 580 : 500}
-        scaleX={(previewMode === 'mobile' ? 320 : 500) / 800}
-        scaleY={(previewMode === 'mobile' ? 580 : 500) / 800}
+        width={canvasSize.w}
+        height={canvasSize.h}
+        scaleX={stageScale}
+        scaleY={stageScale}
+        onDragEnd={clearGuides}
       >
         <Layer>
           {image && <KonvaImage image={image} width={800} height={800} />}
-
-          {/* Top-Left Brand Logo (Luxury Square) */}
-          {logoRule.layoutMode === 'pro' && (
-            <Group x={30} y={30}>
-              <Rect width={84} height={84} fill="#0f172a" cornerRadius={16} />
-              <Text x={22} y={22} width={40} height={40} text="✨" fontSize={26} fill="#f1f5f9" />
-            </Group>
-          )}
-
-          {/* Luxury Branding Strip */}
-          {logoRule.layoutMode === 'pro' && (
-            <>
-              {/* Primary Dark Bar (Elegance) */}
-              <Rect x={0} y={630} width={800} height={90} fill="#0f172a" />
-              {/* Secondary Light Bar (Luxury Ivory) */}
-              <Rect x={0} y={720} width={800} height={80} fill="#fdfbf7" cornerRadius={[0, 0, 20, 20]} />
-              {/* Logo Base (Refined Luxury Circle) */}
-              <Rect x={30} y={605} width={170} height={170} fill="#ffffff" cornerRadius={85} stroke="#0f172a" strokeWidth={4} shadowBlur={20} shadowOpacity={0.5} />
-            </>
-          )}
-
-          <URLElement isLogo={true} rule={{
-            ...logoRule,
-            x: logoRule.layoutMode === 'pro' ? 40 : logoRule.x,
-            y: logoRule.layoutMode === 'pro' ? 615 : logoRule.y,
-            width: logoRule.layoutMode === 'pro' ? 150 : logoRule.width,
-            height: logoRule.layoutMode === 'pro' ? 150 : logoRule.height
-          }} onUpdate={setLogoRule} />
-
-          <URLElement isLogo={false} rule={{
-            ...textRule,
-            x: logoRule.layoutMode === 'pro' ? 220 : textRule.x,
-            y: logoRule.layoutMode === 'pro' ? 660 : textRule.y,
-            fontSize: logoRule.layoutMode === 'pro' ? 42 : textRule.fontSize,
-            color: logoRule.layoutMode === 'pro' ? "#f8fafc" : textRule.color
-          }} onUpdate={setTextRule} />
-
-          {/* Premium Preview Labels */}
-          {logoRule.layoutMode === 'pro' && (
-            <>
-              <Text text="YOUR DESIGNATION" x={220} y={692} fontSize={14} fill="#94a3b8" fontFamily="Space Grotesk" fontStyle="500" letterSpacing={2} />
-              <Group x={220} y={745}>
-                <Text text="📞" fontSize={22} fill="#0f172a" />
-                <Text text="+91 00000 00000" x={35} y={0} fontSize={26} fill="#0f172a" fontFamily="Space Grotesk" fontStyle="700" />
-              </Group>
-              <Text text="www.yourbrand.com" x={410} y={747} width={340} align="right" fontSize={22} fill="#0f172a" fontFamily="Space Grotesk" fontStyle="500" opacity={0.8} />
-            </>
-          )}
+          {layerOrder.map((key: string) => renderElement(key))}
+          {guides.map((g, i) => (
+            <Line key={i} points={g.points} stroke="#fb7185" strokeWidth={1} dash={[6, 3]} />
+          ))}
         </Layer>
       </Stage>
     </div>
   );
 };
 
-export default function Designer({ user }: DesignerProps) {
+
+export default function Designer({ user, profile }: DesignerProps) {
+  // Role & Approval Protection
+  if (user.status !== 'approved') {
+    return (
+      <div className="min-h-[80vh] flex items-center justify-center p-4 bg-black overflow-hidden relative">
+        {/* Abstract Background Animation */}
+        <motion.div
+          animate={{ scale: [1, 1.2, 1], rotate: [0, 90, 0] }}
+          transition={{ duration: 20, repeat: Infinity }}
+          className="absolute inset-0 opacity-20 bg-gradient-to-tr from-blue-500 via-transparent to-purple-600 blur-[120px]"
+        />
+
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative z-10 max-w-lg w-full bg-white/5 backdrop-blur-3xl border border-white/10 p-12 rounded-[60px] text-center shadow-2xl"
+        >
+          <div className="w-24 h-24 bg-white/10 rounded-[32px] flex items-center justify-center mx-auto mb-10 border border-white/10">
+            <Clock className="w-12 h-12 text-white animate-pulse" />
+          </div>
+
+          <h2 className="text-4xl font-black text-white tracking-tighter uppercase mb-6 italic">
+            Approval <span className="text-white/20">Pending</span>
+          </h2>
+
+          <p className="text-white/40 text-sm font-bold leading-relaxed uppercase tracking-widest mb-10">
+            Our curators are currently reviewing your portfolio. Once approved, you'll gain access to world-class design tools.
+          </p>
+
+          <div className="space-y-4">
+            <button
+              onClick={() => window.location.reload()}
+              className="w-full py-5 bg-white text-black rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] hover:scale-105 transition-all"
+            >
+              Check Status
+            </button>
+            <button className="w-full py-5 bg-white/5 text-white/40 rounded-2xl font-black text-[10px] uppercase tracking-[0.3em] border border-white/5 hover:bg-white/10 transition-all text-center">
+              Contact Support
+            </button>
+          </div>
+
+          <div className="mt-12 flex items-center justify-center gap-6">
+            <div className="flex -space-x-3">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="w-8 h-8 rounded-full bg-white/10 border border-black" />
+              ))}
+            </div>
+            <span className="text-[10px] font-black uppercase text-white/20 tracking-widest">Joined by 12k+ Designers</span>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
   const [activeTab, setActiveTab] = useState("overview");
   const [stats, setStats] = useState<any>(null);
   const [myTemplates, setMyTemplates] = useState<Template[]>([]);
@@ -214,12 +437,20 @@ export default function Designer({ user }: DesignerProps) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [images, setImages] = useState<(File | null)[]>(Array(1).fill(null));
   const [previewUrls, setPreviewUrls] = useState<string[]>(Array(1).fill(""));
-  const [tagsInput, setTagsInput] = useState("");
-  const [logoRule, setLogoRule] = useState<any>({ x: 50, y: 630, width: 140, height: 140, layoutMode: 'pro' });
-  const [textRule, setTextRule] = useState({ x: 220, y: 665, fontSize: 32, color: "#ffffff" });
+  const [tags, setTags] = useState<string[]>([]);
+
+  const [savedFrames, setSavedFrames] = useState<any[]>([]);
+  const [frameName, setFrameName] = useState("");
+  const [layerOrder, setLayerOrder] = useState(['strip', 'logo', 'brand', 'mobile']);
+
+  const [logoRule, setLogoRule] = useState<any>({ x: 340, y: 620, width: 120, height: 120, cornerRadius: 60, locked: false });
+  const [brandRule, setBrandRule] = useState<any>({ x: 0, y: 550, fontSize: 42, color: "#000000", fontFamily: "Inter", fontWeight: "bold", align: "center", letterSpacing: 0, locked: false });
+  const [mobileRule, setMobileRule] = useState<any>({ x: 0, y: 730, fontSize: 24, color: "#000000", fontFamily: "Inter", fontWeight: "bold", align: "center", letterSpacing: 0, locked: false });
+  const [stripRule, setStripRule] = useState<any>({ x: 0, y: 680, width: 800, height: 100, fill: "#000000", opacity: 0.8, cornerRadius: 0, locked: false });
+
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [useProLayout, setUseProLayout] = useState(false);
+  const [activeElement, setActiveElement] = useState<'logo' | 'brand' | 'mobile' | 'strip'>('logo');
 
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -228,7 +459,41 @@ export default function Designer({ user }: DesignerProps) {
 
   useEffect(() => {
     fetchData();
+    const storedFrames = localStorage.getItem('designer_frames');
+    if (storedFrames) setSavedFrames(JSON.parse(storedFrames));
   }, [user.id]);
+
+  const saveFrame = () => {
+    if (!frameName) return alert("Enter a frame name.");
+    const newFrame = {
+      name: frameName,
+      id: Date.now(),
+      config: { logoRule, brandRule, mobileRule, stripRule, layerOrder }
+    };
+    const updated = [...savedFrames, newFrame];
+    setSavedFrames(updated);
+    localStorage.setItem('designer_frames', JSON.stringify(updated));
+    setFrameName("");
+  };
+
+  const applyFrame = (frame: any) => {
+    setLogoRule(frame.config.logoRule);
+    setBrandRule(frame.config.brandRule);
+    setMobileRule(frame.config.mobileRule);
+    setStripRule(frame.config.stripRule);
+    if (frame.config.layerOrder) setLayerOrder(frame.config.layerOrder);
+  };
+
+  const moveLayer = (direction: 'up' | 'down') => {
+    const idx = layerOrder.indexOf(activeElement);
+    const newOrder = [...layerOrder];
+    if (direction === 'up' && idx < 3) {
+      [newOrder[idx], newOrder[idx + 1]] = [newOrder[idx + 1], newOrder[idx]];
+    } else if (direction === 'down' && idx > 0) {
+      [newOrder[idx], newOrder[idx - 1]] = [newOrder[idx - 1], newOrder[idx]];
+    }
+    setLayerOrder(newOrder);
+  };
 
   const fetchData = async () => {
     try {
@@ -264,9 +529,17 @@ export default function Designer({ user }: DesignerProps) {
     setPreviewUrls([""]);
   };
 
-  const handlePublish = async () => {
+  const handlePublish = async (targetStatus: 'draft' | 'pending' | 'published' = 'pending') => {
     setLoading(true);
     const formData = new FormData();
+
+    // Determine final status based on role and target
+    let finalStatus = targetStatus;
+    if (user.role === 'admin' || user.role === 'content_admin') {
+      if (targetStatus === 'pending') finalStatus = 'published';
+    } else {
+      if (targetStatus === 'published') finalStatus = 'pending';
+    }
 
     // Check if we have a new image or an existing one
     const existingImages: string[] = [];
@@ -282,13 +555,14 @@ export default function Designer({ user }: DesignerProps) {
       return;
     }
 
+    formData.append("status", finalStatus);
     formData.append("existingImages", JSON.stringify(existingImages));
     formData.append("designerId", user.id.toString());
     formData.append("name", name);
     formData.append("description", description);
     formData.append("category", isNewCategory ? newCategoryName : category);
-    formData.append("tags", JSON.stringify(tagsInput.split(",").map(t => t.trim()).filter(Boolean)));
-    formData.append("config", JSON.stringify({ logo: logoRule, text: textRule }));
+    formData.append("tags", JSON.stringify(tags));
+    formData.append("config", JSON.stringify({ logo: logoRule, brand: brandRule, mobile: mobileRule, strip: stripRule, layerOrder }));
 
     const url = editingId ? `/api/templates/${editingId}` : "/api/templates";
     const method = editingId ? "PUT" : "POST";
@@ -316,11 +590,14 @@ export default function Designer({ user }: DesignerProps) {
     setName(template.name);
     setDescription(template.description || "");
     setCategory(template.category);
-    setTagsInput(Array.isArray(template.tags) ? template.tags.join(", ") : "");
+    setTags(Array.isArray(template.tags) ? template.tags : []);
 
     const config = JSON.parse(template.config || "{}");
     if (config.logo) setLogoRule(config.logo);
-    if (config.text) setTextRule(config.text);
+    if (config.brand) setBrandRule(config.brand);
+    if (config.mobile) setMobileRule(config.mobile);
+    if (config.strip) setStripRule(config.strip);
+    if (config.layerOrder) setLayerOrder(config.layerOrder);
 
     const urls = Array(1).fill("");
     if (template.image_urls && template.image_urls.length > 0) {
@@ -330,7 +607,7 @@ export default function Designer({ user }: DesignerProps) {
     setImages([null]);
 
     setActiveTab("upload");
-    setUploadStep(1);
+    setUploadStep(2);
   };
 
   const handleDeleteTemplate = async (id: number) => {
@@ -354,12 +631,15 @@ export default function Designer({ user }: DesignerProps) {
     setName("");
     setDescription("");
     setCategory("Festival");
-    setTagsInput("");
+    setTags([]);
+    setUploadStep(1);
+    setLogoRule({ x: 340, y: 620, width: 120, height: 120, cornerRadius: 60, locked: false });
+    setBrandRule({ x: 0, y: 550, fontSize: 42, color: "#000000", fontFamily: "Inter", fontWeight: "bold", align: "center", letterSpacing: 0, locked: false });
+    setMobileRule({ x: 0, y: 730, fontSize: 24, color: "#000000", fontFamily: "Inter", fontWeight: "bold", align: "center", letterSpacing: 0, locked: false });
+    setStripRule({ x: 0, y: 680, width: 800, height: 100, fill: "#000000", opacity: 0.8, cornerRadius: 0, locked: false });
+    setLayerOrder(['strip', 'logo', 'brand', 'mobile']);
     setImages([null]);
     setPreviewUrls([""]);
-    setUploadStep(1);
-    setLogoRule({ x: 50, y: 50, width: 100, height: 100 });
-    setTextRule({ x: 50, y: 160, fontSize: 32, color: "#ffffff" });
   };
 
   const renderOverview = () => (
@@ -479,7 +759,7 @@ export default function Designer({ user }: DesignerProps) {
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-xl bg-black/5 overflow-hidden flex-shrink-0">
-                        <img src={template.image_urls[0]} className="w-full h-full object-cover" />
+                        <img src={Array.isArray(template.image_urls) ? template.image_urls[0] : JSON.parse(template.image_urls)[0]} className="w-full h-full object-cover" />
                       </div>
                       <div>
                         <div className="font-bold text-sm">{template.name}</div>
@@ -533,14 +813,17 @@ export default function Designer({ user }: DesignerProps) {
   );
 
   const renderUpload = () => {
+    const activeRule = activeElement === 'brand' ? brandRule : activeElement === 'mobile' ? mobileRule : activeElement === 'strip' ? stripRule : null;
+    const setActiveRule = activeElement === 'brand' ? setBrandRule : activeElement === 'mobile' ? setMobileRule : activeElement === 'strip' ? setStripRule : null;
+
     return (
       <div className="grid lg:grid-cols-4 gap-8">
         {/* Navigation */}
         <div className="space-y-3">
           {[
-            { id: 1, label: "Images", icon: Grid },
-            { id: 2, label: "Branding Zones", icon: Layers },
-            { id: 3, label: "Details & Publish", icon: Save },
+            { id: 1, label: "1. Upload Base", icon: Grid },
+            { id: 2, label: "2. Branding Zones", icon: Layers },
+            { id: 3, label: "3. Finalize", icon: Save },
           ].map(step => (
             <button
               key={step.id}
@@ -623,117 +906,225 @@ export default function Designer({ user }: DesignerProps) {
 
           {uploadStep === 2 && (
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4">
-              <div className="bg-black rounded-[40px] p-8 shadow-2xl">
-                <div className="flex items-center justify-between mb-8">
-                  <div>
-                    <h3 className="text-white text-xl font-bold">Configure Branding Zones</h3>
-                    <p className="text-white/40 text-xs mt-1">Drag and resize placeholders to define where user brand assets will appear.</p>
+              <div className="bg-slate-900 rounded-[40px] p-8 shadow-2xl flex flex-col lg:flex-row gap-8">
+                <div className="flex-1 flex flex-col items-center">
+                  <div className="w-full flex items-center justify-between mb-8">
+                    <div>
+                      <h3 className="text-white text-xl font-bold">Design Canvas</h3>
+                      <p className="text-white/40 text-xs mt-1">Drag & Resize elements on the template.</p>
+                    </div>
                   </div>
-                  <div className="flex bg-white/10 p-1 rounded-xl">
-                    <button
-                      onClick={() => setPreviewMode('desktop')}
-                      className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${previewMode === 'desktop' ? 'bg-white text-black shadow-lg' : 'text-white/40'}`}
-                    >
-                      Desktop
-                    </button>
-                    <button
-                      onClick={() => setPreviewMode('mobile')}
-                      className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${previewMode === 'mobile' ? 'bg-white text-black shadow-lg' : 'text-white/40'}`}
-                    >
-                      Mobile
-                    </button>
-                  </div>
+
+                  <TemplateCanvas
+                    imageUrl={previewUrls[0]}
+                    logoRule={logoRule} setLogoRule={setLogoRule}
+                    brandRule={brandRule} setBrandRule={setBrandRule}
+                    mobileRule={mobileRule} setMobileRule={setMobileRule}
+                    stripRule={stripRule} setStripRule={setStripRule}
+                    previewMode={previewMode}
+                    profile={profile}
+                    layerOrder={layerOrder}
+                  />
                 </div>
 
-                {!previewUrls[0] ? (
-                  <div className="bg-white/5 rounded-3xl p-20 text-center">
-                    <Upload className="w-12 h-12 text-white/20 mx-auto mb-4" />
-                    <p className="text-white font-bold">No master template uploaded</p>
-                    <button onClick={() => setUploadStep(1)} className="mt-4 bg-white text-black px-6 py-2 rounded-xl text-sm font-bold">Go Back</button>
-                  </div>
-                ) : (
-                  <div className="flex justify-center flex-col items-center gap-8">
-                    <TemplateCanvas
-                      imageUrl={previewUrls[0]}
-                      logoRule={logoRule}
-                      setLogoRule={setLogoRule}
-                      textRule={textRule}
-                      setTextRule={setTextRule}
-                      previewMode={previewMode}
-                    />
-
-                    {/* Layout Presets */}
-                    <div className="w-full max-w-lg space-y-4">
-                      <div className="flex items-center justify-between">
-                        <label className="block text-[10px] font-black uppercase tracking-widest text-white/40">Template Branding Mode</label>
-                        <div className="px-2 py-1 bg-emerald-500/20 text-emerald-400 text-[8px] font-black uppercase rounded">Recommended</div>
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <button
-                          onClick={() => {
-                            setLogoRule({ x: 50, y: 630, width: 140, height: 140, layoutMode: 'pro' });
-                            setTextRule({ ...textRule, x: 220, y: 665, color: '#ffffff' });
-                          }}
-                          className={`p-5 rounded-[32px] border-2 transition-all text-left relative overflow-hidden group ${logoRule.layoutMode === 'pro' ? 'border-emerald-500 bg-emerald-500/10 text-white' : 'border-white/5 hover:border-white/10 text-white/40'}`}
-                        >
-                          <div className="relative z-10">
-                            <div className="font-black text-sm uppercase tracking-tighter mb-1">Standard Branding</div>
-                            <div className="text-[10px] opacity-60 leading-tight">Fixed professional strip at bottom (Safe & Fast)</div>
-                          </div>
-                          {logoRule.layoutMode === 'pro' && <div className="absolute top-4 right-4"><CheckCircle2 className="w-4 h-4 text-emerald-500" /></div>}
-                        </button>
-
-                        <button
-                          onClick={() => {
-                            setLogoRule({ x: 50, y: 50, width: 100, height: 100, layoutMode: 'custom' });
-                            setTextRule({ ...textRule, x: 50, y: 160 });
-                          }}
-                          className={`p-5 rounded-[32px] border-2 transition-all text-left ${logoRule.layoutMode !== 'pro' ? 'border-white bg-white/10 text-white' : 'border-white/5 hover:border-white/10 text-white/40'}`}
-                        >
-                          <div className="font-black text-sm uppercase tracking-tighter mb-1">Legacy Custom</div>
-                          <div className="text-[10px] opacity-60 leading-tight">Manually place logo & name anywhere</div>
-                        </button>
-                      </div>
+                {/* Right Sidebar: Controls */}
+                <div className="w-full lg:w-80 space-y-6">
+                  <div className="bg-white/5 p-6 rounded-3xl border border-white/5">
+                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block mb-4">Select Element</label>
+                    <div className="grid grid-cols-4 gap-2">
+                      <button onClick={() => setActiveElement('logo')} className={`p-3 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${activeElement === 'logo' ? 'border-blue-500 bg-blue-500/10 text-white' : 'border-white/5 text-white/40'}`}>
+                        <div className="w-6 h-6 rounded-full border border-white/20" />
+                        <span className="text-[10px] font-bold">Logo</span>
+                      </button>
+                      <button onClick={() => setActiveElement('brand')} className={`p-3 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${activeElement === 'brand' ? 'border-blue-500 bg-blue-500/10 text-white' : 'border-white/5 text-white/40'}`}>
+                        <Type className="w-6 h-6" />
+                        <span className="text-[10px] font-bold">Brand</span>
+                      </button>
+                      <button onClick={() => setActiveElement('mobile')} className={`p-3 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${activeElement === 'mobile' ? 'border-blue-500 bg-blue-500/10 text-white' : 'border-white/5 text-white/40'}`}>
+                        <Type className="w-6 h-6" />
+                        <span className="text-[10px] font-bold">Mobile</span>
+                      </button>
+                      <button onClick={() => setActiveElement('strip')} className={`p-3 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${activeElement === 'strip' ? 'border-blue-500 bg-blue-500/10 text-white' : 'border-white/5 text-white/40'}`}>
+                        <Move className="w-6 h-6" />
+                        <span className="text-[10px] font-bold">Strip</span>
+                      </button>
                     </div>
-                    <div className="grid grid-cols-2 gap-4 w-full max-w-lg">
-                      <div className="bg-white/5 p-6 rounded-[28px] border border-white/5">
-                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block mb-4">Text Styling</label>
-                        <input
-                          type="range" min="12" max="150" value={textRule.fontSize}
-                          onChange={e => setTextRule({ ...textRule, fontSize: parseInt(e.target.value) })}
-                          className="w-full accent-white"
-                        />
-                        <div className="flex gap-2 mt-4">
-                          {["#ffffff", "#000000", "#ff4757", "#2ed573", "#1e90ff"].map(c => (
+
+                    <div className="mt-4 flex gap-2">
+                      <button onClick={() => moveLayer('up')} className="flex-1 p-2 bg-white/10 rounded-xl text-[10px] font-bold text-white hover:bg-white/20">Bring Forward</button>
+                      <button onClick={() => moveLayer('down')} className="flex-1 p-2 bg-white/10 rounded-xl text-[10px] font-bold text-white hover:bg-white/20">Send Backward</button>
+                    </div>
+                  </div>
+
+                  <div className="bg-white/5 p-6 rounded-3xl border border-white/5">
+                    <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block mb-4">Frame Library</label>
+                    <div className="space-y-2 max-h-40 overflow-y-auto pr-2">
+                      {savedFrames.map(f => (
+                        <button key={f.id} onClick={() => applyFrame(f)} className="w-full text-left p-3 rounded-xl bg-white/5 border border-white/5 text-xs text-white hover:bg-white/10 flex justify-between">
+                          {f.name}
+                          <ArrowRight className="w-4 h-4 opacity-40" />
+                        </button>
+                      ))}
+                      {savedFrames.length === 0 && <p className="text-[10px] text-white/20 italic">No frames saved yet.</p>}
+                    </div>
+                    <div className="mt-4 flex gap-2">
+                      <input
+                        type="text" value={frameName} onChange={e => setFrameName(e.target.value)}
+                        placeholder="Frame Name"
+                        className="flex-1 bg-white/10 border border-white/10 rounded-xl p-2 text-[10px] text-white focus:outline-none"
+                      />
+                      <button onClick={saveFrame} className="p-2 bg-white text-black rounded-xl text-[10px] font-black">SAVE</button>
+                    </div>
+                  </div>
+
+                  {activeElement === 'strip' && (
+                    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
+                      <div className="bg-white/5 p-6 rounded-3xl border border-white/5 space-y-4">
+                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">Strip Controls</label>
+                        <div className="flex flex-wrap gap-2">
+                          {["#000000", "#ffffff", "#ff4757", "#2ed573", "#1e90ff", "#ffa502"].map(c => (
                             <button
-                              key={c} onClick={() => setTextRule({ ...textRule, color: c })}
-                              className={`w-6 h-6 rounded-full border-2 ${textRule.color === c ? 'border-white' : 'border-transparent'}`}
+                              key={c} onClick={() => setStripRule({ ...stripRule, fill: c })}
+                              className={`w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 ${stripRule.fill === c ? 'border-white' : 'border-transparent'}`}
                               style={{ backgroundColor: c }}
                             />
                           ))}
                         </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] text-white/40 font-bold">Opacity</label>
+                          <input type="range" min="0" max="1" step="0.1" value={stripRule.opacity} onChange={e => setStripRule({ ...stripRule, opacity: parseFloat(e.target.value) })} className="w-full accent-white" />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-[10px] text-white/40 font-bold">Corner Radius</label>
+                          <input type="range" min="0" max="50" value={stripRule.cornerRadius} onChange={e => setStripRule({ ...stripRule, cornerRadius: parseInt(e.target.value) })} className="w-full accent-white" />
+                        </div>
                       </div>
-                      <div className="bg-amber-500/10 p-6 rounded-[28px] border border-amber-500/20 flex flex-col justify-center">
-                        <h4 className="text-amber-500 text-sm font-bold flex items-center gap-2 mb-2"><TrendingUp className="w-4 h-4" /> Pro Tip</h4>
-                        <p className="text-white/60 text-xs">Place the logo in an area with high contrast for better visibility.</p>
+                    </motion.div>
+                  )}
+
+                  {activeRule && setActiveRule && activeElement !== 'strip' && (
+                    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
+                      <div className="bg-white/5 p-6 rounded-3xl border border-white/5 space-y-4">
+                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">Typography</label>
+
+                        <select
+                          value={activeRule.fontFamily}
+                          onChange={e => setActiveRule({ ...activeRule, fontFamily: e.target.value })}
+                          className="w-full bg-white/10 border border-white/10 rounded-xl p-3 text-white text-xs focus:outline-none"
+                        >
+                          {FONTS.map(f => <option key={f} value={f} className="text-black">{f}</option>)}
+                        </select>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <select
+                            value={activeRule.fontWeight}
+                            onChange={e => setActiveRule({ ...activeRule, fontWeight: e.target.value })}
+                            className="w-full bg-white/10 border border-white/10 rounded-xl p-3 text-white text-xs focus:outline-none"
+                          >
+                            <option value="normal" className="text-black">Regular</option>
+                            <option value="bold" className="text-black">Bold</option>
+                            <option value="italic" className="text-black">Italic</option>
+                          </select>
+                          <div className="flex items-center bg-white/10 border border-white/10 rounded-xl px-3 group">
+                            <span className="text-[10px] text-white/40 font-bold mr-2">SZ</span>
+                            <input
+                              type="number" value={activeRule.fontSize}
+                              onChange={e => setActiveRule({ ...activeRule, fontSize: parseInt(e.target.value) })}
+                              className="w-full bg-transparent p-3 text-white text-xs focus:outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex gap-2 justify-between">
+                          {["left", "center", "right"].map(a => (
+                            <button
+                              key={a} onClick={() => setActiveRule({ ...activeRule, align: a })}
+                              className={`flex-1 p-2 rounded-lg border border-white/10 text-[10px] font-bold uppercase transition-all ${activeRule.align === a ? 'bg-white text-black' : 'text-white/40'}`}
+                            >
+                              {a}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                )}
+
+                      <div className="bg-white/5 p-6 rounded-3xl border border-white/5 space-y-4">
+                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">Styling</label>
+                        <div className="flex flex-wrap gap-2">
+                          {["#ffffff", "#000000", "#ff4757", "#2ed573", "#1e90ff", "#ffa502", "#747d8c"].map(c => (
+                            <button
+                              key={c} onClick={() => setActiveRule({ ...activeRule, color: c })}
+                              className={`w-8 h-8 rounded-full border-2 transition-transform hover:scale-110 ${activeRule.color === c ? 'border-white' : 'border-transparent'}`}
+                              style={{ backgroundColor: c }}
+                            />
+                          ))}
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-white/20">
+                            <input
+                              type="color" value={activeRule.color}
+                              onChange={e => setActiveRule({ ...activeRule, color: e.target.value })}
+                              className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex justify-between">
+                            <span className="text-[10px] text-white/40 font-bold">Spacing</span>
+                            <span className="text-[10px] text-white font-bold">{activeRule.letterSpacing}px</span>
+                          </div>
+                          <input
+                            type="range" min="-5" max="20" value={activeRule.letterSpacing}
+                            onChange={e => setActiveRule({ ...activeRule, letterSpacing: parseInt(e.target.value) })}
+                            className="w-full accent-white"
+                          />
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {activeElement === 'logo' && (
+                    <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="bg-white/5 p-6 rounded-3xl border border-white/5 space-y-4">
+                      <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block">Logo Frame Size</label>
+                      <input
+                        type="range" min="40" max="300" value={logoRule.width}
+                        onChange={e => setLogoRule({ ...logoRule, width: parseInt(e.target.value), height: parseInt(e.target.value) })}
+                        className="w-full accent-white"
+                      />
+
+                      <div className="pt-4 border-t border-white/5">
+                        <label className="text-[10px] font-black text-white/40 uppercase tracking-widest block mb-4">Shape Type</label>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => setLogoRule({ ...logoRule, cornerRadius: logoRule.width / 2 })}
+                            className={`flex-1 py-3 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${logoRule.cornerRadius > 20 ? 'border-blue-500 bg-blue-500/10 text-white' : 'border-white/5 text-white/40'}`}
+                          >
+                            <div className="w-6 h-6 rounded-full border border-white/40" />
+                            <span className="text-[10px] font-bold">Circle</span>
+                          </button>
+                          <button
+                            onClick={() => setLogoRule({ ...logoRule, cornerRadius: 0 })}
+                            className={`flex-1 py-3 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${logoRule.cornerRadius === 0 ? 'border-blue-500 bg-blue-500/10 text-white' : 'border-white/5 text-white/40'}`}
+                          >
+                            <div className="w-6 h-6 rounded-none border border-white/40" />
+                            <span className="text-[10px] font-bold">Square</span>
+                          </button>
+                          <button
+                            onClick={() => setLogoRule({ ...logoRule, cornerRadius: 12 })}
+                            className={`flex-1 py-3 rounded-2xl border-2 transition-all flex flex-col items-center gap-2 ${(logoRule.cornerRadius > 0 && logoRule.cornerRadius < 20) ? 'border-blue-500 bg-blue-500/10 text-white' : 'border-white/5 text-white/40'}`}
+                          >
+                            <div className="w-6 h-6 rounded-md border border-white/40" />
+                            <span className="text-[10px] font-bold">Rounded</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <p className="text-[10px] text-white/40 text-center">User logo will be clipped to this frame shape.</p>
+                    </motion.div>
+                  )}
+                </div>
               </div>
-              <div className="flex justify-end gap-4 mt-12">
-                <button
-                  onClick={() => setUploadStep(1)}
-                  className="px-10 py-5 rounded-2xl font-bold border-2 border-black/5 hover:bg-black/5 transition-colors"
-                >
-                  Back
-                </button>
-                <button
-                  onClick={() => setUploadStep(3)}
-                  className="px-10 py-5 rounded-2xl font-bold bg-black text-white shadow-xl hover:bg-black/80 transition-all flex items-center gap-2"
-                >
-                  Continue to Details <ArrowRight className="w-5 h-5" />
-                </button>
+
+              <div className="flex justify-end gap-4">
+                <button onClick={() => setUploadStep(1)} className="px-10 py-5 rounded-2xl font-bold border-2 border-black/5 hover:bg-black/5 transition-colors">Back</button>
+                <button onClick={() => setUploadStep(3)} className="px-10 py-5 rounded-2xl font-bold bg-black text-white shadow-xl hover:bg-black/80 transition-all flex items-center gap-2">Finalize <ArrowRight className="w-5 h-5" /></button>
               </div>
             </div>
           )}
@@ -758,32 +1149,60 @@ export default function Designer({ user }: DesignerProps) {
                     className="w-full p-4 bg-black/[0.02] border border-black/5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black h-32"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-bold text-black/40 uppercase tracking-widest block mb-1">Category</label>
-                    <select
-                      value={category} onChange={e => setCategory(e.target.value)}
-                      className="w-full p-4 bg-black/[0.02] border border-black/5 rounded-2xl appearance-none"
-                    >
-                      {categories.map(c => <option key={c.id} value={c.name}>{c.label}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-black/40 uppercase tracking-widest block mb-1">Tags (Comma separated)</label>
-                    <input
-                      type="text" value={tagsInput} onChange={e => setTagsInput(e.target.value)}
-                      placeholder="festival, bright, poster"
-                      className="w-full p-4 bg-black/[0.02] border border-black/5 rounded-2xl"
-                    />
+                <div className="bg-black/[0.01] border border-black/5 p-8 rounded-[32px] space-y-8">
+                  <CategorySelect
+                    value={category}
+                    onChange={setCategory}
+                    options={categories}
+                    isNew={isNewCategory}
+                    onNewChange={setIsNewCategory}
+                    newName={newCategoryName}
+                    onNewNameChange={setNewCategoryName}
+                    tags={tags}
+                    onTagsChange={setTags}
+                  />
+
+                  <div className="pt-4 border-t border-black/5">
+                    <p className="text-[10px] text-black/40 font-bold uppercase tracking-[0.2em] mb-4">Quick Suggestions</p>
+                    <div className="flex flex-wrap gap-2">
+                      {["Diwali", "Dussehra", "Festival", "Business", "Promotion", "Education", "Offer", "Announcement"].map(s => (
+                        <button
+                          key={s}
+                          onClick={() => !tags.includes(s) && setTags([...tags, s])}
+                          className="px-4 py-2 rounded-xl bg-white border border-black/5 text-[10px] font-black uppercase tracking-widest hover:bg-black hover:text-white transition-all shadow-sm"
+                        >
+                          + {s}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-                <button
-                  onClick={handlePublish}
-                  disabled={loading}
-                  className="w-full bg-black text-white py-5 rounded-[24px] font-black text-lg hover:scale-[1.02] transition-transform flex items-center justify-center gap-3"
-                >
-                  {loading ? "Publishing..." : <><CheckCircle2 className="w-6 h-6" /> Publish Template</>}
-                </button>
+                <div className="flex gap-4">
+                  <button
+                    onClick={() => handlePublish('draft')}
+                    disabled={loading}
+                    className="flex-1 py-5 rounded-[24px] font-black text-[10px] uppercase tracking-[0.2em] border border-black/5 text-black/40 hover:bg-black/5 transition-all"
+                  >
+                    {loading ? "Processing..." : "Save as Draft"}
+                  </button>
+                  {(user.role === 'admin' || user.role === 'content_admin') ? (
+                    <button
+                      onClick={() => handlePublish('published')}
+                      disabled={loading}
+                      className="flex-[2] py-5 rounded-[24px] font-black text-[10px] uppercase tracking-[0.2em] bg-black text-white shadow-2xl hover:scale-[1.02] transition-all flex items-center justify-center gap-3"
+                    >
+                      {loading ? "Publishing..." : <>Live on Server <Sparkles className="w-4 h-4" /></>}
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handlePublish('pending')}
+                      disabled={loading}
+                      className="flex-[2] py-5 rounded-[24px] font-black text-[10px] uppercase tracking-[0.2em] bg-blue-600 text-white shadow-2xl hover:scale-[1.02] transition-all flex items-center justify-center gap-3"
+                    >
+                      {loading ? "Submitting..." : <>Submit for Review <Plus className="w-4 h-4" /></>}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -862,9 +1281,6 @@ export default function Designer({ user }: DesignerProps) {
                 { id: "overview", label: "Overview", icon: LayoutDashboard },
                 { id: "templates", label: "My Templates", icon: Briefcase },
                 { id: "upload", label: "Create Design", icon: Plus },
-                { id: "assets", label: "Asset Library", icon: Layers },
-                { id: "categories", label: "Sections", icon: Grid },
-                { id: "analytics", label: "Analytics", icon: BarChart3 },
               ].map(item => (
                 <button
                   key={item.id}
@@ -927,24 +1343,26 @@ export default function Designer({ user }: DesignerProps) {
                       <div className="flex gap-4">
                         <input
                           id="new-cat-name"
-                          className="flex-1 p-4 bg-black/[0.02] border border-black/5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black"
-                          placeholder="New Section Name"
+                          className="flex-1 p-5 bg-black/[0.02] border border-black/10 rounded-2xl focus:outline-none focus:ring-2 focus:ring-black font-bold h-16"
+                          placeholder="e.g. Promotional Offers"
                         />
                         <button
                           onClick={async () => {
                             const input = document.getElementById('new-cat-name') as HTMLInputElement;
                             if (!input.value) return;
+                            setLoading(true);
                             await fetch("/api/categories", {
                               method: "POST",
                               headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({ name: input.value, label: input.value })
+                              body: JSON.stringify({ name: input.value, label: input.value, priority: 1 })
                             });
                             input.value = "";
                             fetchData();
+                            setLoading(false);
                           }}
-                          className="bg-black text-white px-8 rounded-2xl font-bold"
+                          className="bg-black text-white px-10 rounded-2xl font-black h-16 shadow-xl hover:scale-105 transition-all flex items-center gap-2"
                         >
-                          Add
+                          <Plus className="w-5 h-5" /> Add Section
                         </button>
                       </div>
                       <div className="pt-8">

@@ -5,7 +5,7 @@ import {
   ArrowRight, CheckCircle2, Zap, Layout as LayoutIcon, Download,
   Star, Search, Calendar, ChevronRight, Users, TrendingUp,
   DollarSign, MessageSquare, Quote, Smartphone, Globe, ShieldCheck,
-  Grid, Plus
+  Grid, Plus, Sparkles, Laptop
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "../lib/utils";
@@ -18,7 +18,7 @@ interface HomeProps {
 
 export default function Home({ login, user, loading: globalLoading }: HomeProps) {
   const [showLogin, setShowLogin] = useState(false);
-  const [loginRole, setLoginRole] = useState<"user" | "designer">("user");
+  const [loginRole, setLoginRole] = useState<"user" | "designer" | "admin">("user");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
@@ -73,17 +73,20 @@ export default function Home({ login, user, loading: globalLoading }: HomeProps)
     return a.localeCompare(b);
   });
 
-  const handleAction = (role?: "user" | "designer") => {
+  const handleAction = (role?: "user" | "designer" | "admin") => {
     if (user) {
-      if (role === "designer" && user.role !== "designer" && user.role !== "admin") {
+      if (role === "admin" && user.role !== "admin") {
+        setShowLogin(true);
+        setLoginRole("admin");
+      } else if (role === "designer" && user.role !== "designer" && user.role !== "admin") {
         setShowLogin(true);
         setLoginRole("designer");
       } else {
-        navigate(user.role === "designer" || user.role === "admin" ? "/designer" : "/dashboard");
+        navigate(user.role === "admin" ? "/admin" : (user.role === "designer" || user.role === "content_admin" ? "/designer" : "/dashboard"));
       }
     } else {
       setShowLogin(true);
-      setLoginRole(role === "designer" ? "designer" : "user");
+      setLoginRole(role || "user");
     }
   };
 
@@ -99,26 +102,83 @@ export default function Home({ login, user, loading: globalLoading }: HomeProps)
     setShowLogin(false);
     setEmail("");
     setName("");
-    setTimeout(() => navigate(loginRole === "designer" ? "/designer" : "/dashboard"), 0);
+    const target = loginRole === "admin" ? "/admin" : (loginRole === "designer" || (loginRole as any) === "content_admin" ? "/designer" : "/dashboard");
+    setTimeout(() => navigate(target), 0);
   };
 
-  const festivals = [
-    { day: "21", month: "Feb", title: "International Mother Language Day", date: "21 February, 2026" },
-    { day: "21", month: "Feb", title: "Sir Shanti Swaroop Bhatnagar Jayanti", date: "21 February, 2026" },
-    { day: "21", month: "Feb", title: "Taj Mahotsav", date: "21 February, 2026" },
-    { day: "21", month: "Feb", title: "Om Prakash Punyatithi", date: "21 February, 2026" },
-    { day: "21", month: "Feb", title: "Vishnu Deo Sai Birthday", date: "21 February, 2026" },
-    { day: "22", month: "Feb", title: "World Thinking Day", date: "22 February, 2026" },
-    { day: "22", month: "Feb", title: "Kasturba Gandhi Punyatithi", date: "22 February, 2026" },
-    { day: "22", month: "Feb", title: "Abul Kalam Azad Punyatithi", date: "22 February, 2026" },
-    { day: "23", month: "Feb", title: "Gadge Maharaj Jayanti", date: "23 February, 2026" },
-    { day: "23", month: "Feb", title: "Baba Hardev Singh Jayanti", date: "23 February, 2026" },
-    { day: "24", month: "Feb", title: "Central Excise Day", date: "24 February, 2026" },
-    { day: "24", month: "Feb", title: "Jayaram Jayalalithaa Jayanti", date: "24 February, 2026" },
-    { day: "25", month: "Feb", title: "Shahid Kapoor - Birthday", date: "25 February, 2026" },
-    { day: "25", month: "Feb", title: "Divya Bharti Janam Jayanti", date: "25 February, 2026" },
-    { day: "26", month: "Feb", title: "Ahmedabad Foundation Day", date: "26 February, 2026" },
-    { day: "26", month: "Feb", title: "Vinayak Damodar Savarkar Punyatithi", date: "26 February, 2026" },
+  const [selectedFestivalDate, setSelectedFestivalDate] = useState("28-02-2026");
+
+  const festivalsByDate = {
+    "28-02-2026": [
+      { name: "Dr. Rajendra Prasad Punyatithi", date: "28 Feb, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1613370285.jpg" },
+      { name: "Kamala Nehru Punyatithi", date: "28 Feb, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645075477.jpg" },
+      { name: "Digvijay Singh Birthday", date: "28 Feb, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645597298.jpg" },
+      { name: "Balmukund Dave Punyatithi", date: "28 Feb, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1675830557.jpg" },
+      { name: "Rare Disease Day", date: "28 Feb, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/863141708335707.jpg" },
+      { name: "world tailor's day", date: "28 Feb, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/524011709097406.jpg" },
+      { name: "National Science Day", date: "28 Feb, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1611900939.jpg" },
+    ],
+    "01-03-2026": [
+      { name: "R.P Goyanka Jayanti", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645789225.jpg" },
+      { name: "Manmohan Desai Punyatithi", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1677575914.jpg" },
+      { name: "M. K. Stalin Birthday", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1677575593.jpg" },
+      { name: "Narayan Sadashiv Marathe Punyatithi", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645790470.jpg" },
+      { name: "Leishemba Sanajaoba Birthday", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645788642.jpg" },
+      { name: "Ramvichar Netam Birthday", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645788107.jpg" },
+      { name: "World Compliment Day", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645786880.jpg" },
+      { name: "World Civil Defence Day", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1613023172.jpg" },
+      { name: "Kunjarani Devi - Birthday", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645786281.jpg" },
+      { name: "Vasantdada Patil Punyatithi", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645785675.jpg" },
+      { name: "Zero Discrimination Day", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1614428551.jpg" },
+      { name: "Nitish Kumar Birthday", date: "1 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645787529.jpg" },
+    ],
+    "02-03-2026": [
+      { name: "World Teen Mental Wellness Day", date: "2 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/996491709199992.jpg" },
+      { name: "Kashinath Ghanekar Punyatithi", date: "2 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645791111.jpg" },
+      { name: "Tiger Shroff Birthday", date: "2 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645790707.jpg" },
+      { name: "Sarojini Naidu Punyatithi", date: "2 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1613034615.jpg" },
+    ],
+    "03-03-2026": [
+      { name: "Holika Dahan", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/287461709621989.jpg" },
+      { name: "Lakshmi Jayanti", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1646892139.jpg" },
+      { name: "Rajaram Bhosale Punyatithi", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645439518.jpg" },
+      { name: "Phalguna Purnima Vrat", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1646805028.jpg" },
+      { name: "Ranjana Deshmukh Punyatithi", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1646046230.jpg" },
+      { name: "Grandmaster Abhijeet Kunte Birthday", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645795519.jpg" },
+      { name: "Jaspal Bhatti Jayanti", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645794988.jpg" },
+      { name: "Jamsetji Tata Jayanti", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645794110.jpg" },
+      { name: "Subedar Sanjay Kumar Birthday", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645793537.jpg" },
+      { name: "World Hearing Day", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645793051.jpg" },
+      { name: "Shraddha Kapoor Birthday", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645792753.jpg" },
+      { name: "Ram Nath Thakur Birthday", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645792171.jpg" },
+      { name: "Chaitanya Mahaprabhu Jayanti", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1678101179.jpg" },
+      { name: "World Wildlife Day", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1613037091.jpg" },
+      { name: "Shankar Mahadevan Birthday", date: "3 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1645793931.jpg" },
+    ],
+    "04-03-2026": [
+      { name: "Happy Dhuleti", date: "4 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1613720064.jpg" },
+      { name: "Gangaur", date: "4 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1678077242.jpg" },
+      { name: "Hola Mohalla", date: "4 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1646894526.jpg" },
+      { name: "Actor Iftekhar Punyatithi", date: "4 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1646049936.jpg" },
+      { name: "National Security Day", date: "4 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1614768412.jpg" },
+      { name: "National Safety Day", date: "4 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1613133658.jpg" },
+      { name: "Holi", date: "4 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/724561709615739.jpg" },
+    ],
+    "05-03-2026": [
+      { name: "Bhai Dooj", date: "5 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/986691698209913.png" },
+      { name: "Nassar Birthday", date: "5 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1646051628.jpg" },
+      { name: "G.P Birla Punyatithi", date: "5 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1646054098.jpg" },
+      { name: "Shivraj Singh Chouhan Birthday", date: "5 Mar, 2026", image: "https://d3jbu7vaxvlagf.cloudfront.net/v2/category/Fest_1646207334.jpg" },
+    ]
+  };
+
+  const calendarDates = [
+    { id: "28-02-2026", day: "28", month: "Feb" },
+    { id: "01-03-2026", day: "1", month: "Mar" },
+    { id: "02-03-2026", day: "2", month: "Mar" },
+    { id: "03-03-2026", day: "3", month: "Mar" },
+    { id: "04-03-2026", day: "4", month: "Mar" },
+    { id: "05-03-2026", day: "5", month: "Mar" },
   ];
 
   const testimonials = [
@@ -194,16 +254,23 @@ export default function Home({ login, user, loading: globalLoading }: HomeProps)
                     <button
                       type="button"
                       onClick={() => setLoginRole("user")}
-                      className={`flex-1 py-2 rounded-xl text-sm font-bold ${loginRole === "user" ? "bg-black text-white" : "bg-black/5 text-black/60"}`}
+                      className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest ${loginRole === "user" ? "bg-black text-white shadow-lg" : "bg-black/5 text-black/30 hover:bg-black/10"}`}
                     >
                       User
                     </button>
                     <button
                       type="button"
                       onClick={() => setLoginRole("designer")}
-                      className={`flex-1 py-2 rounded-xl text-sm font-bold ${loginRole === "designer" ? "bg-black text-white" : "bg-black/5 text-black/60"}`}
+                      className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest ${loginRole === "designer" ? "bg-black text-white shadow-lg" : "bg-black/5 text-black/30 hover:bg-black/10"}`}
                     >
                       Designer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLoginRole("admin")}
+                      className={`flex-1 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest ${loginRole === "admin" ? "bg-black text-white shadow-lg" : "bg-black/5 text-black/30 hover:bg-black/10"}`}
+                    >
+                      Admin
                     </button>
                   </div>
                   <div className="flex gap-2">
@@ -333,104 +400,272 @@ export default function Home({ login, user, loading: globalLoading }: HomeProps)
         </div>
       </section>
 
-      {/* Festival Calendar */}
-      <section className="py-24 bg-white border-y border-black/5">
+      {/* Festival Calendar Section */}
+      <section className="py-24 bg-white border-y border-black/5 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-end justify-between mb-12">
-            <div>
-              <h2 className="text-4xl font-bold text-black mb-4 tracking-tight">Celebrating Every Festival, Together</h2>
-              <p className="text-black/60 max-w-xl">From traditions to trends, we bring you creative designs that capture the spirit of every celebration.</p>
+          <div className="relative z-30 w-full rounded-[48px] bg-[#F8F9FA] p-10 border border-black/5">
+            <div className="mb-10 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-black rounded-2xl flex items-center justify-center text-white shadow-2xl">
+                  <Calendar className="w-6 h-6" />
+                </div>
+                <h2 className="text-3xl font-black text-black tracking-tighter uppercase">Festival Calendar 2026</h2>
+              </div>
+              <button
+                onClick={() => navigate("/dashboard", { state: { category: "Festival" } })}
+                className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-600 hover:text-blue-700 transition-colors flex items-center gap-2"
+              >
+                View more <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
-            <button
-              onClick={() => (user ? navigate("/dashboard", { state: { category: "Festival" } }) : handleAction())}
-              className="flex items-center gap-2 text-sm font-bold text-black hover:translate-x-1 transition-transform"
+
+            {/* Date Selector */}
+            <div className="mb-12 overflow-x-auto hide-scrollbar pb-4">
+              <div className="flex space-x-4">
+                {calendarDates.map((date) => (
+                  <motion.div
+                    key={date.id}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => setSelectedFestivalDate(date.id)}
+                    className={cn(
+                      "flex items-center space-x-2 whitespace-nowrap rounded-2xl px-8 py-4 text-sm font-black uppercase tracking-wider transition-all duration-300 cursor-pointer",
+                      selectedFestivalDate === date.id
+                        ? "bg-black text-white shadow-[0_20px_40px_-10px_rgba(0,0,0,0.3)] ring-2 ring-black/10"
+                        : "bg-white border border-black/5 text-black/40 hover:bg-white hover:text-black hover:shadow-xl"
+                    )}
+                  >
+                    <span>{date.day}</span>
+                    <span className="opacity-40">{date.month}</span>
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            {/* Festival Cards Horizontal Scroll */}
+            <div className="overflow-x-auto hide-scrollbar">
+              <motion.div
+                key={selectedFestivalDate}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="flex space-x-6 pb-6"
+              >
+                {festivalsByDate[selectedFestivalDate as keyof typeof festivalsByDate]?.map((fest, idx) => (
+                  <motion.div
+                    key={idx}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: idx * 0.05 }}
+                    className="min-w-[280px] bg-white rounded-[32px] overflow-hidden shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all duration-500 border border-black/5 group cursor-pointer"
+                  >
+                    <div className="h-64 overflow-hidden relative">
+                      <img
+                        src={fest.image}
+                        alt={fest.name}
+                        className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-700"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    <div className="p-6">
+                      <h3 className="text-base font-black text-black tracking-tight uppercase line-clamp-1">{fest.name}</h3>
+                      <p className="mt-2 text-[10px] font-bold text-black/30 uppercase tracking-[0.1em]">{fest.date}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </motion.div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Why Choose Us (Trust Builder) */}
+      <section className="py-32 bg-white relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 relative z-10">
+          <div className="text-center mb-20">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              className="inline-block px-4 py-1.5 rounded-full bg-black/5 text-[10px] font-black uppercase tracking-[0.2em] text-black/40 mb-6"
             >
-              View Festival Templates <ChevronRight className="w-4 h-4" />
-            </button>
+              Why Choose BrandFlow?
+            </motion.div>
+            <motion.h2
+              className="text-5xl md:text-6xl font-black text-black mb-6 tracking-tighter"
+            >
+              <motion.span
+                animate={{
+                  color: ["#9ca3af", "#ef4444", "#9ca3af", "#9ca3af", "#9ca3af", "#ffffff", "#9ca3af"]
+                }}
+                transition={{
+                  duration: 4,
+                  repeat: Infinity,
+                  times: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1],
+                  ease: "easeInOut"
+                }}
+              >
+                Trust.
+              </motion.span>{" "}
+              <motion.span
+                animate={{
+                  color: ["#9ca3af", "#9ca3af", "#facc15", "#9ca3af", "#9ca3af", "#ffffff", "#9ca3af"]
+                }}
+                transition={{
+                  duration: 4,
+                  repeat: Infinity,
+                  times: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1],
+                  ease: "easeInOut"
+                }}
+              >
+                Speed.
+              </motion.span>{" "}
+              <motion.span
+                animate={{
+                  color: ["#9ca3af", "#9ca3af", "#9ca3af", "#22c55e", "#9ca3af", "#ffffff", "#9ca3af"]
+                }}
+                transition={{
+                  duration: 4,
+                  repeat: Infinity,
+                  times: [0, 0.15, 0.3, 0.45, 0.6, 0.75, 1],
+                  ease: "easeInOut"
+                }}
+              >
+                Growth.
+              </motion.span>
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.1 }}
+              className="text-lg text-black/40 max-w-xl mx-auto font-medium"
+            >
+              Everything you need to build a powerful brand identity in minutes.
+            </motion.p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {festivals.map((f, i) => (
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+            {[
+              { title: "Smart Alignment", desc: "Canva-like intelligent snapping for perfect designs every time.", icon: LayoutIcon, color: "from-blue-500/20" },
+              { title: "Reusable Frames", desc: "Save your layout structures and reuse them for different festival posts.", icon: Grid, color: "from-purple-500/20" },
+              { title: "Auto Branding", desc: "Your logo and details are placed automatically based on saved rules.", icon: Zap, color: "from-emerald-500/20" },
+              { title: "Designer Layouts", desc: "Strictly controlled layouts ensure your brand always looks professional.", icon: Smartphone, color: "from-orange-500/20" },
+              { title: "No Skills Required", desc: "Zero design knowledge? No problem. Create like a pro in seconds.", icon: Sparkles, color: "from-pink-500/20" }
+            ].map((item, i) => (
               <motion.div
                 key={i}
-                whileHover={{ y: -5 }}
-                className="bg-[#F8F9FA] p-6 rounded-[32px] border border-black/5 flex flex-col items-center text-center group cursor-pointer"
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{
+                  delay: i * 0.1,
+                  type: "spring",
+                  stiffness: 100,
+                  damping: 15
+                }}
+                className="group relative bg-[#F8F9FA] p-8 rounded-[40px] border border-black/5 flex flex-col items-center text-center overflow-hidden transition-all duration-500 hover:shadow-[0_32px_80px_-20px_rgba(0,0,0,0.1)] hover:-translate-y-2"
               >
-                <div className="text-3xl font-bold text-black mb-1">{f.day}</div>
-                <div className="text-xs font-bold uppercase tracking-widest text-black/40 mb-4">{f.month}</div>
-                <div className="text-sm font-bold text-black leading-tight mb-2 line-clamp-2">{f.title}</div>
-                <div className="text-[10px] text-black/40">{f.date}</div>
+                {/* Inner Gradient Hover Overlay */}
+                <div className={cn(
+                  "absolute inset-0 bg-gradient-to-br to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none",
+                  item.color
+                )} />
+
+                <div className="relative z-10 w-16 h-16 bg-black text-white rounded-2xl flex items-center justify-center mb-8 shadow-2xl group-hover:scale-110 group-hover:rotate-6 transition-all duration-500 ease-out">
+                  <item.icon className="w-8 h-8" />
+                </div>
+
+                <div className="relative z-10">
+                  <h4 className="text-xs font-black uppercase tracking-widest mb-4 text-black group-hover:text-black/80 transition-colors">{item.title}</h4>
+                  <p className="text-[11px] text-black/40 leading-relaxed font-bold group-hover:text-black/60 transition-colors uppercase tracking-tight">{item.desc}</p>
+                </div>
+
+                {/* Subtle border shine effect */}
+                <div className="absolute inset-0 border-2 border-transparent group-hover:border-black/5 rounded-[40px] transition-colors duration-500" />
               </motion.div>
             ))}
           </div>
         </div>
+
+        {/* Background Decorative Element */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-black/[0.01] rounded-full blur-[120px] pointer-events-none" />
       </section>
 
-      {/* Trusted By Section */}
-      <section className="py-12 bg-white border-b border-black/5 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4">
-          <p className="text-center text-xs font-bold uppercase tracking-widest text-black/40 mb-8">Trusted by 8.4M+ businesses across various industries</p>
-          <div className="flex flex-wrap justify-center gap-8 opacity-20 grayscale">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <div className="w-8 h-8 bg-black rounded"></div>
-                <span className="text-sm font-bold">BUSINESS LOGO</span>
-              </div>
-            ))}
+      {/* Trusted By Section (Infinite Scroll) */}
+      <section className="py-20 bg-white border-b border-black/5 overflow-hidden relative group">
+        <div className="max-w-7xl mx-auto px-4 relative z-10">
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-center text-[10px] font-black uppercase tracking-[0.3em] text-black/30 mb-12"
+          >
+            Trusted by 8.4M+ businesses across <span className="text-black/60">Global Markets</span>
+          </motion.p>
+
+          <div className="relative flex overflow-hidden">
+            <div className="flex gap-16 animate-marquee whitespace-nowrap">
+              {[...Array(2)].map((_, groupIndex) => (
+                <div key={groupIndex} className="flex gap-16 items-center">
+                  {[
+                    { name: "Microsoft", icon: Globe },
+                    { name: "Google", icon: Search },
+                    { name: "Amazon", icon: Smartphone },
+                    { name: "Meta", icon: Users },
+                    { name: "Apple", icon: Laptop },
+                    { name: "Netflix", icon: TrendingUp },
+                    { name: "Adobe", icon: LayoutIcon },
+                    { name: "Salesforce", icon: ShieldCheck }
+                  ].map((brand, i) => (
+                    <motion.div
+                      key={i}
+                      whileHover={{ scale: 1.1, opacity: 1 }}
+                      className="flex items-center gap-4 opacity-20 grayscale transition-all duration-300 cursor-default"
+                    >
+                      <div className="w-10 h-10 bg-black/5 rounded-2xl flex items-center justify-center">
+                        <brand.icon className="w-5 h-5 text-black" />
+                      </div>
+                      <span className="text-xl font-black tracking-tighter text-black">{brand.name}</span>
+                    </motion.div>
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            {/* Gradient Overlays for smooth edges */}
+            <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-white to-transparent z-20" />
+            <div className="absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-white to-transparent z-20" />
           </div>
         </div>
+
+        {/* Premium Motion Graphics (Floating Elements) */}
+        {[...Array(3)].map((_, i) => (
+          <motion.div
+            key={i}
+            animate={{
+              y: [0, -30, 0],
+              x: [0, 20, 0],
+              rotate: [0, 45, 0],
+              opacity: [0.05, 0.1, 0.05]
+            }}
+            transition={{
+              duration: 10 + i * 2,
+              repeat: Infinity,
+              ease: "easeInOut"
+            }}
+            className="absolute pointer-events-none"
+            style={{
+              top: `${20 + i * 30}%`,
+              left: `${15 + i * 35}%`,
+              zIndex: 1
+            }}
+          >
+            <div className={`w-${16 + i * 8} h-${16 + i * 8} border border-black/5 rounded-full`} />
+          </motion.div>
+        ))}
       </section>
 
-      {/* Benefits Bento Grid */}
-      <section className="py-24 max-w-7xl mx-auto px-4">
-        <div className="text-center mb-16">
-          <div className="text-xs font-bold uppercase tracking-widest text-black/40 mb-4">Benefits</div>
-          <h2 className="text-4xl font-bold text-black tracking-tight">Marketing Simplified for Growth</h2>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-auto md:h-[600px]">
-          <div className="md:col-span-8 bg-white rounded-[40px] border border-black/5 p-10 flex flex-col justify-between relative overflow-hidden group">
-            <div className="relative z-10">
-              <h3 className="text-3xl font-bold text-black mb-4">Marketing made simple.</h3>
-              <p className="text-black/60 max-w-md">Pre-designed marketing materials tailored for your business across all platforms.</p>
-            </div>
-            <div className="mt-8 relative z-10">
-              <button onClick={() => handleAction()} className="bg-black text-white px-6 py-3 rounded-xl font-bold text-sm">
-                {user ? "Go to Dashboard" : "Start creating for free"}
-              </button>
-            </div>
-            <img src="https://picsum.photos/seed/simple/800/600" className="absolute right-0 bottom-0 w-1/2 h-full object-cover opacity-10 group-hover:scale-105 transition-transform duration-700" />
-          </div>
-
-          <div className="md:col-span-4 bg-black text-white rounded-[40px] p-10 flex flex-col justify-between">
-            <div>
-              <h3 className="text-2xl font-bold mb-4">Marketing made convenient.</h3>
-              <p className="text-white/60 text-sm">Plan, Select and Share content seamlessly and with automated across the platforms.</p>
-            </div>
-            <div className="flex items-center justify-center py-8">
-              <Calendar className="w-20 h-20 opacity-20" />
-            </div>
-          </div>
-
-          <div className="md:col-span-4 bg-emerald-50 rounded-[40px] p-10 flex flex-col justify-between">
-            <div>
-              <h3 className="text-2xl font-bold text-emerald-900 mb-4">Marketing made affordable.</h3>
-              <p className="text-emerald-900/60 text-sm">Democratizing Branding for All Businesses with cost-effective solutions.</p>
-            </div>
-            <div className="text-4xl font-bold text-emerald-900/20 mt-8">8.4M+ Users</div>
-          </div>
-
-          <div className="md:col-span-8 bg-white rounded-[40px] border border-black/5 p-10 flex items-center gap-12 overflow-hidden group">
-            <div className="flex-1">
-              <h3 className="text-3xl font-bold text-black mb-4">Power of AI for every brand</h3>
-              <p className="text-black/60">Get wings to your creativity with readymade prompts to promote your product/service.</p>
-            </div>
-            <div className="w-48 h-48 bg-black/5 rounded-full flex items-center justify-center group-hover:rotate-12 transition-transform">
-              <Zap className="w-20 h-20 text-black/20" />
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* AI Tools Section */}
       <section className="py-24 bg-black text-white overflow-hidden">
@@ -484,78 +719,179 @@ export default function Home({ login, user, loading: globalLoading }: HomeProps)
       </section>
 
       {/* MSME Mission Section */}
-      <section className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4">
+      <section className="py-32 bg-white relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 relative z-10">
           <div className="grid lg:grid-cols-2 gap-16 items-center">
-            <div>
-              <div className="text-xs font-bold uppercase tracking-widest text-black/40 mb-6">Our Mission</div>
-              <h2 className="text-4xl font-bold text-black tracking-tight mb-8 leading-tight">
+            <motion.div
+              initial={{ opacity: 0, x: -40 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8 }}
+            >
+              <div className="text-[10px] font-black uppercase tracking-[0.3em] text-black/30 mb-8">Our Mission</div>
+              <h2 className="text-5xl font-black text-black tracking-tighter mb-10 leading-[1.1]">
                 Empowering Indian MSMEs with <br />
-                <span className="text-black/40">Digital-First Growth.</span>
+                <span className="animate-multicolor uppercase">Digital-First Growth.</span>
               </h2>
-              <p className="text-lg text-black/60 leading-relaxed mb-8">
-                For Indian MSMEs who lack design expertise, knowledge, and limited branding and marketing budgets, BrandFlow is a simple-to-use platform that increases business visibility and enables digital-first growth.
+              <p className="text-xl text-black/60 leading-relaxed mb-10 font-medium">
+                For Indian MSMEs who lack design expertise, we provide a simple-to-use platform that increases business visibility and enables digital-first growth.
               </p>
-              <p className="text-lg text-black/60 leading-relaxed mb-10">
-                Unlike traditional marketing services or complex digital tools, our product offers an accessible, all-in-one solution tailored for resource-constrained small and medium businesses.
-              </p>
-              <div className="flex flex-wrap gap-4">
-                {["Jewellery", "Solar", "Real Estate", "Tours & Travels", "Education"].map(industry => (
-                  <span key={industry} className="px-6 py-3 rounded-full bg-black/5 text-sm font-bold text-black">
+
+              <div className="flex flex-wrap gap-3">
+                {["Jewellery", "Solar", "Real Estate", "Tours & Travels", "Education"].map((industry, idx) => (
+                  <motion.span
+                    key={industry}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    whileInView={{ opacity: 1, scale: 1 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.5 + (idx * 0.1) }}
+                    className="px-6 py-3 rounded-2xl bg-[#F8F9FA] text-xs font-black text-black border border-black/5 hover:bg-black hover:text-white transition-colors cursor-default"
+                  >
                     {industry}
-                  </span>
+                  </motion.span>
                 ))}
               </div>
-            </div>
-            <div className="relative">
-              <div className="aspect-square bg-[#F8F9FA] rounded-[60px] border border-black/5 p-12 flex flex-col justify-center gap-12">
-                <div className="flex items-center gap-6">
-                  <div className="text-5xl font-bold text-black">8.4M+</div>
-                  <div className="text-sm font-bold uppercase tracking-widest text-black/40">Trusted <br /> Businesses</div>
-                </div>
-                <div className="flex items-center gap-6">
-                  <div className="text-5xl font-bold text-black">700K+</div>
-                  <div className="text-sm font-bold uppercase tracking-widest text-black/40">Tailored <br /> Designs</div>
-                </div>
-                <div className="flex items-center gap-6">
-                  <div className="text-5xl font-bold text-black">10s</div>
-                  <div className="text-sm font-bold uppercase tracking-widest text-black/40">To Create <br /> A Post</div>
-                </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, x: 40 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8 }}
+              className="relative"
+            >
+              <div className="aspect-square bg-black rounded-[64px] p-16 flex flex-col justify-center gap-16 relative overflow-hidden group shadow-[0_40px_100px_-20px_rgba(0,0,0,0.4)]">
+                {/* Animated Background Mesh */}
+                <motion.div
+                  animate={{
+                    scale: [1, 1.2, 1],
+                    rotate: [0, 90, 0]
+                  }}
+                  transition={{ duration: 20, repeat: Infinity }}
+                  className="absolute top-0 right-0 w-full h-full bg-gradient-to-br from-emerald-500/20 via-transparent to-blue-500/20 opacity-30 blur-3xl"
+                />
+
+                {[
+                  { label: "Trusted Businesses", value: "8.4M+" },
+                  { label: "Tailored Designs", value: "700K+" },
+                  { label: "To Create A Post", value: "10s" }
+                ].map((stat, i) => (
+                  <div key={i} className="relative z-10 flex items-center gap-8">
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      whileInView={{ scale: 1 }}
+                      viewport={{ once: true }}
+                      transition={{ delay: 0.3 + (i * 0.2), type: "spring" }}
+                      className="text-6xl font-black text-white tracking-tighter"
+                    >
+                      {stat.value}
+                    </motion.div>
+                    <div className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 leading-relaxed">
+                      {stat.label.split(' ').map((word, j) => (
+                        <div key={j}>{word}</div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
 
       {/* Testimonials */}
-      <section className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-black tracking-tight mb-4">Trusted by 8.4M+ businesses</h2>
-            <p className="text-black/60">Versatile solutions across industries and scales, driving growth.</p>
+      <section className="py-32 bg-white relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 relative z-10">
+          <div className="text-center mb-20">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              className="inline-block px-4 py-1.5 rounded-full bg-black/5 text-[10px] font-black uppercase tracking-[0.2em] text-black/40 mb-6"
+            >
+              Customer Success Stories
+            </motion.div>
+            <motion.h2
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="text-5xl font-black text-black mb-6 tracking-tighter"
+            >
+              Trusted by 8.4M+ <span className="text-black/20">Businesses.</span>
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.1 }}
+              className="text-lg text-black/40 max-w-xl mx-auto font-medium"
+            >
+              Versatile solutions across industries and scales, driving growth.
+            </motion.p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             {testimonials.map((t, i) => (
-              <div key={i} className="bg-[#F8F9FA] p-10 rounded-[40px] border border-black/5 relative group">
-                <Quote className="absolute top-8 right-8 w-12 h-12 text-black/5 group-hover:text-black/10 transition-colors" />
-                <div className="flex text-yellow-400 mb-6">
-                  {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 fill-current" />)}
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-50px" }}
+                whileHover={{ y: -10 }}
+                transition={{
+                  delay: i * 0.1,
+                  type: "spring",
+                  stiffness: 100,
+                  damping: 15
+                }}
+                className="bg-[#F8F9FA] p-12 rounded-[48px] border border-black/5 relative group transition-all duration-500 hover:shadow-[0_40px_100px_-20px_rgba(0,0,0,0.1)] hover:bg-white"
+              >
+                <div className="absolute top-10 right-10 opacity-5 group-hover:opacity-20 transition-opacity duration-500">
+                  <Quote className="w-16 h-16 text-black rotate-12" />
                 </div>
-                <p className="text-black/70 mb-8 leading-relaxed italic">"{t.text}"</p>
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-black rounded-full flex items-center justify-center text-white font-bold">
-                    {t.name[0]}
+
+                <div className="flex text-black/20 mb-8 gap-1 group-hover:text-amber-400 transition-colors duration-500">
+                  {[...Array(5)].map((_, j) => (
+                    <motion.div
+                      key={j}
+                      initial={{ scale: 0.8 }}
+                      whileInView={{ scale: 1 }}
+                      transition={{ delay: (i * 0.1) + (j * 0.05) }}
+                    >
+                      <Star className="w-5 h-5 fill-current" />
+                    </motion.div>
+                  ))}
+                </div>
+
+                <p className="text-lg text-black/70 mb-10 leading-relaxed font-medium italic relative z-10">
+                  "{t.text}"
+                </p>
+
+                <div className="flex items-center gap-5 border-t border-black/5 pt-8">
+                  <div className="relative">
+                    <div className="w-14 h-14 bg-black rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-lg relative z-10 group-hover:rotate-6 transition-transform duration-500">
+                      {t.name[0]}
+                    </div>
+                    <div className="absolute -inset-1 bg-black/10 rounded-2xl blur-lg scale-0 group-hover:scale-110 transition-transform duration-500" />
                   </div>
                   <div>
-                    <div className="font-bold text-black">{t.name}</div>
-                    <div className="text-xs text-black/40">{t.location}</div>
+                    <div className="font-black text-black text-lg tracking-tight">{t.name}</div>
+                    <div className="text-[10px] text-black/40 font-black uppercase tracking-widest">{t.location}</div>
                   </div>
                 </div>
-              </div>
+
+                {/* Card Shine Effect */}
+                <div className="absolute inset-0 rounded-[48px] overflow-hidden pointer-events-none">
+                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/40 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out" />
+                </div>
+              </motion.div>
             ))}
           </div>
         </div>
+
+        {/* Floating Motion Graphics */}
+        <div className="absolute top-1/2 left-0 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute bottom-0 right-0 translate-x-1/3 translate-y-1/4 w-[500px] h-[500px] bg-purple-500/5 rounded-full blur-[120px] pointer-events-none" />
       </section>
 
       {/* Final CTA */}

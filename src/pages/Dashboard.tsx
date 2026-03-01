@@ -196,6 +196,7 @@ export default function Dashboard({ user, profile, setProfile }: DashboardProps)
                         <input name="designation" defaultValue={profile?.designation || ""} placeholder="Your Designation (Owner, CEO, etc.)" className="w-full px-6 py-4 rounded-2xl bg-black/[0.02] text-sm font-bold border-transparent focus:bg-white focus:border-black/5 transition-all" />
                         <input name="tagline" defaultValue={profile?.tagline || ""} placeholder="Tagline or Slogan" className="w-full px-6 py-4 rounded-2xl bg-black/[0.02] text-sm font-bold border-transparent focus:bg-white focus:border-black/5 transition-all" />
                         <input name="website" defaultValue={profile?.website || ""} placeholder="Website URL" className="w-full px-6 py-4 rounded-2xl bg-black/[0.02] text-sm font-bold border-transparent focus:bg-white focus:border-black/5 transition-all" />
+                        <input name="contactPhone" defaultValue={profile?.contact_phone || ""} placeholder="Mobile Number" className="w-full px-6 py-4 rounded-2xl bg-black/[0.02] text-sm font-bold border-transparent focus:bg-white focus:border-black/5 transition-all" />
                         <textarea name="address" defaultValue={profile?.address || ""} placeholder="Business Address" className="w-full px-6 py-4 rounded-2xl bg-black/[0.02] text-sm font-bold border-transparent focus:bg-white focus:border-black/5 transition-all min-h-[100px]" />
                       </div>
                       <button type="submit" disabled={uploading} className="w-full bg-black text-white py-5 rounded-2xl font-black text-sm uppercase tracking-widest shadow-2xl hover:bg-black/80 transition-all">
@@ -302,7 +303,7 @@ export default function Dashboard({ user, profile, setProfile }: DashboardProps)
                         <div className="relative">
                           <div className="w-[340px] aspect-square bg-white rounded-[32px] overflow-hidden shadow-2xl border-8 border-white relative">
                             <img
-                              src={selectedTemplate.image_urls?.[0]}
+                              src={Array.isArray(selectedTemplate.image_urls) ? selectedTemplate.image_urls[0] : (typeof selectedTemplate.image_urls === 'string' ? JSON.parse(selectedTemplate.image_urls)[0] : "")}
                               className="w-full h-full object-cover"
                               alt="Preview"
                             />
@@ -318,8 +319,8 @@ export default function Dashboard({ user, profile, setProfile }: DashboardProps)
                                   height: `${config.logo.height * scale}px`,
                                 }}
                               >
-                                {logoPreview ? (
-                                  <img src={logoPreview} className="w-full h-full object-contain" />
+                                {logoPreview || profile?.logo_url ? (
+                                  <img src={logoPreview || profile?.logo_url || ""} className="w-full h-full object-contain rounded-full bg-white shadow-sm" />
                                 ) : (
                                   <div className="w-full h-full border-2 border-dashed border-black/20 bg-white/40 backdrop-blur-md rounded-full flex items-center justify-center text-[6px] font-black uppercase text-black/30 text-center">
                                     Logo
@@ -329,19 +330,40 @@ export default function Dashboard({ user, profile, setProfile }: DashboardProps)
                             )}
 
                             {/* Dynamic Name Overlay */}
-                            {config?.text && (
+                            {config?.brand && (
                               <div
                                 className="absolute pointer-events-none font-bold text-center flex items-center justify-center"
                                 style={{
-                                  left: `${config.text.x * scale}px`,
-                                  top: `${config.text.y * scale}px`,
-                                  fontSize: `${config.text.fontSize * scale}px`,
-                                  color: config.text.color,
-                                  width: `${(800 - config.text.x * 2) * scale}px`,
+                                  left: `${config.brand.x * scale}px`,
+                                  top: `${config.brand.y * scale}px`,
+                                  fontSize: `${config.brand.fontSize * scale}px`,
+                                  color: config.brand.color,
+                                  fontFamily: config.brand.fontFamily,
+                                  fontWeight: config.brand.fontWeight === 'bold' ? 700 : 400,
+                                  width: `${(800 - config.brand.x * 2) * scale}px`,
                                   textShadow: "0 2px 4px rgba(0,0,0,0.2)"
                                 }}
                               >
-                                {modalName || "Your Name"}
+                                {modalName || profile?.company_name || "Your Brand"}
+                              </div>
+                            )}
+
+                            {/* Dynamic Mobile Overlay */}
+                            {config?.mobile && (
+                              <div
+                                className="absolute pointer-events-none font-bold text-center flex items-center justify-center"
+                                style={{
+                                  left: `${config.mobile.x * scale}px`,
+                                  top: `${config.mobile.y * scale}px`,
+                                  fontSize: `${config.mobile.fontSize * scale}px`,
+                                  color: config.mobile.color,
+                                  fontFamily: config.mobile.fontFamily,
+                                  fontWeight: config.mobile.fontWeight === 'bold' ? 700 : 400,
+                                  width: `${(800 - config.mobile.x * 2) * scale}px`,
+                                  textShadow: "0 2px 4px rgba(0,0,0,0.1)"
+                                }}
+                              >
+                                {modalPhone || profile?.contact_phone || "Mobile Number"}
                               </div>
                             )}
                           </div>
@@ -354,18 +376,18 @@ export default function Dashboard({ user, profile, setProfile }: DashboardProps)
                       {/* Right Side: Form */}
                       <div className="flex-1 p-12 flex flex-col justify-center">
                         <div className="mb-10">
-                          <h2 className="text-3xl font-black text-black tracking-tight mb-2">Customize Your Greeting</h2>
-                          <p className="text-black/40 text-sm font-medium">Add your business details to personalize this design</p>
+                          <h2 className="text-3xl font-black text-black tracking-tight mb-2">Instant Branding</h2>
+                          <p className="text-black/40 text-sm font-medium">Verify your details. They will be perfectly placed on the design.</p>
                         </div>
 
                         <div className="space-y-6">
                           <div>
-                            <label className="block text-[10px] font-black uppercase tracking-widest text-black/40 mb-3">Business or Person Name<span className="text-red-500">*</span></label>
+                            <label className="block text-[10px] font-black uppercase tracking-widest text-black/40 mb-3">Brand Name<span className="text-red-500">*</span></label>
                             <div className="relative">
-                              <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-black/20" />
+                              <Type className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-black/20" />
                               <input
                                 type="text"
-                                placeholder="Enter your business or person name"
+                                placeholder="Enter your brand name"
                                 value={modalName}
                                 onChange={(e) => setModalName(e.target.value)}
                                 className="w-full pl-12 pr-4 py-4 rounded-2xl bg-black/[0.02] border border-black/5 focus:bg-white focus:border-black/10 focus:ring-0 transition-all text-sm font-bold"
@@ -374,13 +396,13 @@ export default function Dashboard({ user, profile, setProfile }: DashboardProps)
                           </div>
 
                           <div className="group relative">
-                            <label className="block text-[10px] font-black uppercase tracking-widest text-black/40 mb-3">Logo (Optional)</label>
+                            <label className="block text-[10px] font-black uppercase tracking-widest text-black/40 mb-3">Brand Logo</label>
                             <div className="relative">
-                              {logoPreview ? (
+                              {logoPreview || profile?.logo_url ? (
                                 <div className="flex items-center gap-4 p-4 rounded-2xl bg-black/[0.02] border border-black/5">
-                                  <img src={logoPreview} className="w-12 h-12 object-contain rounded-lg bg-white p-1 shadow-sm" alt="Preview" />
+                                  <img src={logoPreview || profile?.logo_url || ""} className="w-12 h-12 object-contain rounded-lg bg-white p-1 shadow-sm" alt="Preview" />
                                   <div className="flex-1">
-                                    <div className="text-xs font-bold text-black">Logo selected</div>
+                                    <div className="text-xs font-bold text-black">Logo ready</div>
                                     <div className="text-[10px] text-black/40 uppercase font-black">Click to change</div>
                                   </div>
                                   <input
@@ -394,7 +416,7 @@ export default function Dashboard({ user, profile, setProfile }: DashboardProps)
                               ) : (
                                 <button className="w-full flex items-center justify-center gap-3 py-4 rounded-2xl border-2 border-dashed border-black/[0.05] hover:border-black/10 bg-black/[0.01] transition-all relative">
                                   <Upload className="w-4 h-4 text-black/20 group-hover:text-black transition-colors" />
-                                  <span className="text-sm font-bold text-black/40 group-hover:text-black transition-colors">Upload Logo (Optional)</span>
+                                  <span className="text-sm font-bold text-black/40 group-hover:text-black transition-colors">Upload Logo</span>
                                   <input
                                     type="file"
                                     name="logo"
@@ -423,13 +445,29 @@ export default function Dashboard({ user, profile, setProfile }: DashboardProps)
 
                           <div className="pt-6">
                             <button
-                              onClick={() => navigate(`/editor/${selectedTemplate.id}`)}
-                              className="w-full bg-[#9DA8B5] text-white py-5 rounded-2xl font-black text-sm uppercase tracking-[0.2em] shadow-xl hover:shadow-black/5 transition-all"
+                              onClick={async () => {
+                                // Save profile first if changed
+                                if (modalName !== profile?.company_name || modalPhone !== profile?.contact_phone || logoPreview) {
+                                  const formData = new FormData();
+                                  formData.append("userId", user.id.toString());
+                                  formData.append("companyName", modalName);
+                                  formData.append("contactPhone", modalPhone);
+                                  const logoFile = (document.querySelector('input[name="logo"]') as HTMLInputElement)?.files?.[0];
+                                  if (logoFile) formData.append("logo", logoFile);
+
+                                  await fetch("/api/business-profile", { method: "POST", body: formData });
+                                  const userRes = await fetch(`/api/user/${user.id}`);
+                                  const userData = await userRes.json();
+                                  if (userData.profile) setProfile(userData.profile);
+                                }
+                                navigate(`/editor/${selectedTemplate.id}`);
+                              }}
+                              className="w-full bg-black text-white py-5 rounded-2xl font-black text-sm uppercase tracking-[0.2em] shadow-xl hover:shadow-black/5 transition-all"
                             >
-                              Verify & Download @ 1₹
+                              Instant Brand & Download
                             </button>
-                            <p className="text-center text-[10px] text-black/30 font-bold mt-4">
-                              For download image you need to verify your mobile number first.
+                            <p className="text-center text-[10px] text-black/30 font-bold mt-4 italic">
+                              * details will be auto-fitted to circular frame & styled fonts.
                             </p>
                           </div>
                         </div>

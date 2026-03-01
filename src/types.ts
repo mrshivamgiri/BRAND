@@ -2,9 +2,13 @@ export interface User {
   id: number;
   email: string;
   name: string;
-  role: 'user' | 'designer' | 'admin';
+  role: 'user' | 'designer' | 'content_admin' | 'admin';
+  status: 'approved' | 'pending' | 'rejected';
+  is_active: number;
   subscription_plan: string;
   downloads_remaining: number;
+  balance: number;
+  last_active?: string;
 }
 
 export interface BusinessProfile {
@@ -30,7 +34,7 @@ export interface Template {
   description?: string;
   image_urls: string[];
   config: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'draft' | 'pending' | 'approved' | 'published' | 'removed';
   views: number;
   downloads: number;
   is_active: number;
